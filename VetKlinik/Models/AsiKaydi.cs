@@ -15,6 +15,4 @@ public class AsiKaydi
 
     /// <summary>Boş olabilir: bazı aşılar tek dozdur, tekrarı yoktur.</summary>
     public DateOnly? SonrakiDozTarihi { get; set; }
-
-    public string? Notlar { get; set; }
 }

@@ -14,6 +14,4 @@ public class MuayeneNotu
     public int RandevuId { get; set; }
     public string Teshis { get; set; } = "";
     public string? Tedavi { get; set; }
-    public string? Notlar { get; set; }
-    public DateTime YazilmaTarihi { get; set; } = DateTime.Now;
 }

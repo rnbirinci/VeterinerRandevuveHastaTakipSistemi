@@ -4,7 +4,7 @@ namespace VetKlinik.Models;
 /// Klinikte görev yapan veteriner hekim.
 ///
 /// Adı, e-postası Kullanici'da durur (KullaniciId ile bağlı, bire-bir).
-/// Burada yalnızca veterinere ÖZGÜ bilgiler var — aynı bilgiyi iki yerde
+/// Burada yalnızca veterinere ÖZGÜ bilgiler var; aynı bilgiyi iki yerde
 /// tutmayız (veri tekrarı).
 /// </summary>
 public class Veteriner
@@ -13,9 +13,6 @@ public class Veteriner
 
     /// <summary>Veterinerin giriş hesabı (Kullanici.Id). Kendi randevularını bununla görür.</summary>
     public string KullaniciId { get; set; } = "";
-
-    public string Unvan { get; set; } = "Vet. Hek.";
-    public string? Biyografi { get; set; }
 
     // ÇOKA-ÇOK İLİŞKİLER
     // Bir veteriner birçok hizmet verebilir, bir hizmeti birçok veteriner verebilir.
