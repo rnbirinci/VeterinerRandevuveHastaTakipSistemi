@@ -3,8 +3,8 @@ using System.ComponentModel.DataAnnotations;
 namespace VetKlinik.Models;
 
 /// <summary>
-/// Randevunun yaşam döngüsü (ödev: "Randevu 'Bekliyor' durumunda oluşur;
-/// Admin veya ilgili veteriner onaylar ya da reddeder.")
+/// Randevunun yaşam döngüsü. Randevu "Bekliyor" olarak oluşur; admin ya da
+/// randevunun veterineri onaylar veya reddeder.
 ///
 ///   Bekliyor ──► Onaylandi ──► Tamamlandi   (muayene notu ancak burada girilir)
 ///      │             │

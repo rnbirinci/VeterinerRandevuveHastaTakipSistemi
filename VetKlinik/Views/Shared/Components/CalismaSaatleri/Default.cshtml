@@ -1,0 +1,33 @@
+@*
+    CalismaSaatleriViewComponent'in view'ı.
+    Yol sözleşmedir: Views/Shared/Components/{BileşenAdı}/Default.cshtml
+*@
+@using System.Globalization
+@model List<KlinikCalismaSaati>
+
+@{
+    // Bugünü vurgulamak için. Program.cs'te kültür tr-TR'ye sabitlendiği için
+    // GetDayName "Pazartesi", "Salı"... gibi Türkçe adlar döndürür.
+    DayOfWeek bugun = DateTime.Today.DayOfWeek;
+    DateTimeFormatInfo tarihBicimi = CultureInfo.CurrentCulture.DateTimeFormat;
+}
+
+<div class="card shadow-sm">
+    <div class="card-header fw-semibold">Çalışma Saatleri</div>
+    <ul class="list-group list-group-flush">
+        @foreach (KlinikCalismaSaati s in Model)
+        {
+            <li class="list-group-item d-flex justify-content-between @(s.Gun == bugun ? "fw-bold bg-light" : "")">
+                <span>@tarihBicimi.GetDayName(s.Gun)</span>
+                @if (s.KapaliMi)
+                {
+                    <span class="text-danger">Kapalı</span>
+                }
+                else
+                {
+                    <span>@s.Acilis.ToString("HH:mm") - @s.Kapanis.ToString("HH:mm")</span>
+                }
+            </li>
+        }
+    </ul>
+</div>

@@ -3,15 +3,14 @@ using VetKlinik.Models;
 namespace VetKlinik.Data;
 
 /// <summary>
-/// GEÇİCİ VERİ KAYNAĞI: bellekte duran listeler (hocanın KitapDeposu'nun karşılığı).
+/// GEÇİCİ VERİ KAYNAĞI: bellekte duran listeler.
 ///
-/// Veritabanı sonra (Hafta 8, EF Core) gelecek. O zamana kadar
-/// veriyi burada tutuyoruz. Sınırı: uygulama yeniden başlayınca eklenen her şey
-/// kaybolur ve aşağıdaki örnek verilere döner (Hafta 7 sonu: "veri nerede duruyor?").
+/// Veritabanı (EF Core) eklenene kadar veriyi burada tutuyoruz. Sınırı:
+/// uygulama yeniden başlayınca eklenen her şey kaybolur ve aşağıdaki
+/// örnek verilere geri döner.
 ///
-/// Controller'lar bu sınıfa DOĞRUDAN erişmeyecek; servisler üzerinden erişecek
-/// (Hafta 2, Dependency Injection). Hafta 8'de bu dosya silinip yerine DbContext
-/// gelince controller'lar hiç değişmeyecek.
+/// Controller'lar bu sınıfa DOĞRUDAN erişmez, servisler üzerinden erişir.
+/// Böylece bu dosya silinip yerine DbContext geldiğinde controller'lar hiç değişmez.
 /// </summary>
 public static class BellekDepo
 {
@@ -38,7 +37,7 @@ public static class BellekDepo
     /// <summary>
     /// Statik yapıcı (static constructor): sınıf İLK KEZ kullanıldığında,
     /// yalnızca BİR KEZ çalışır. Örnek verileri burada yüklüyoruz.
-    /// Hafta 8'de bu verilerin karşılığı "seed data" olacak.
+    /// Veritabanına geçince bu verilerin karşılığı "seed data" olacak.
     /// </summary>
     static BellekDepo()
     {

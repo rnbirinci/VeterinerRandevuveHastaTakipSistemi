@@ -3,12 +3,12 @@ using VetKlinik.Models;
 namespace VetKlinik.Services;
 
 /// <summary>
-/// Hizmetlerle ilgili YAPILABİLECEK işlerin listesi (Hafta 2, Dependency Injection).
+/// Hizmetlerle ilgili YAPILABİLECEK işlerin listesi.
 ///
 /// Arayüz "ne yapılır"ı söyler, "nasıl yapılır"ı söylemez. Controller yalnızca
 /// bu arayüzü tanır; verinin bellekte mi veritabanında mı durduğunu bilmez.
-/// Hafta 8'de BellekHizmetServisi yerine EF Core ile çalışan bir sınıf yazıp
-/// Program.cs'teki kaydı değiştireceğiz; controller'lar hiç değişmeyecek.
+/// Veritabanına geçince BellekHizmetServisi yerine EF Core ile çalışan bir sınıf
+/// yazıp Program.cs'teki kaydı değiştireceğiz; controller'lar hiç değişmeyecek.
 /// </summary>
 public interface IHizmetServisi
 {

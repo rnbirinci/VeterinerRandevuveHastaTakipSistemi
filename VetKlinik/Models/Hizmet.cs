@@ -4,8 +4,8 @@ namespace VetKlinik.Models;
 /// Kliniğin sunduğu hizmet: muayene, aşı, kısırlaştırma, diş temizliği, tıraş ve bakım…
 ///
 /// Doğrulama kuralları ([Required], [Range]…) bu sınıfta DEĞİL, formun
-/// ViewModel'inde olacak (Hafta 4 bölüm 4.4, Hafta 6 bölüm 2); hocanın
-/// Kitap / KitapEkleVM ayrımının aynısı.
+/// ViewModel'inde olacak. Bu sınıf verinin kendisini, ViewModel ise formdan
+/// ne kabul edeceğimizi tarif eder.
 ///
 /// Silme kuralı: randevusu olan hizmet SİLİNEMEZ (Delete action'ında kontrol edilecek);
 /// silinseydi o randevular var olmayan bir hizmeti gösterirdi.

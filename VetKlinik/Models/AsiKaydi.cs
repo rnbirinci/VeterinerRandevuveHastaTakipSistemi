@@ -1,7 +1,7 @@
 namespace VetKlinik.Models;
 
 /// <summary>
-/// Bir evcil hayvana yapılan aşı (ödev: "aşı adı, yapıldığı tarih, bir sonraki doz tarihi").
+/// Bir evcil hayvana yapılan aşı: aşının adı, yapıldığı tarih ve bir sonraki doz tarihi.
 ///
 /// "Pamuk'un bir sonraki aşısı ne zaman?" sorusunun cevabı buradan gelir:
 /// SonrakiDozTarihi bugünden sonra olan kayıtlar = yaklaşan aşılar.

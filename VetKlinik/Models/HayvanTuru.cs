@@ -8,8 +8,8 @@ namespace VetKlinik.Models;
 /// Neden string değil de enum? Değerler sabit ve az sayıda. "Kedi" yerine "Kdi"
 /// yazmak string'te sessizce geçer, enum'da derleme hatası verir.
 ///
-/// [Display(Name = ...)] ekranda görünecek Türkçe adı belirler. Hafta 5'teki
-/// &lt;select asp-items="Html.GetEnumSelectList&lt;HayvanTuru&gt;()"&gt; bu adları kullanır.
+/// [Display(Name = ...)] ekranda görünecek Türkçe adı belirler. Formdaki tür
+/// açılır listesi (Html.GetEnumSelectList) bu adları kullanır.
 /// </summary>
 public enum HayvanTuru
 {

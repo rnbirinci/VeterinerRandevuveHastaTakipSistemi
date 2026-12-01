@@ -5,7 +5,7 @@ namespace VetKlinik.Services;
 
 /// <summary>
 /// IVeterinerServisi'nin BELLEKTEKİ listelerle çalışan hali.
-/// GEÇİCİ: Hafta 8'de EF Core'lu karşılığı yazılınca silinecek.
+/// GEÇİCİ: Veritabanına geçince EF Core ile çalışan karşılığı yazılıp bu sınıf silinecek.
 /// </summary>
 public class BellekVeterinerServisi : IVeterinerServisi
 {
@@ -31,7 +31,7 @@ public class BellekVeterinerServisi : IVeterinerServisi
 
     public Veteriner Ekle(Veteriner veteriner, string adSoyad, string email)
     {
-        // 1) Giriş hesabı. Id'yi GUID yapıyoruz, Identity de böyle üretir (Hafta 11).
+        // 1) Giriş hesabı. Id'yi GUID yapıyoruz; ileride Identity de kimlikleri böyle üretecek.
         var kullanici = new Kullanici
         {
             Id = Guid.NewGuid().ToString(),
@@ -78,7 +78,7 @@ public class BellekVeterinerServisi : IVeterinerServisi
             return false;
 
         // Veterinere bağlı her şeyi temizle; yoksa sahipsiz kayıtlar kalır.
-        // (Hafta 8'de bunu veritabanı "cascade delete" ile kendisi yapacak.)
+        // Veritabanına geçince bunu "cascade delete" ile veritabanı kendisi yapacak.
         BellekDepo.MusaitlikSaatleri.RemoveAll(m => m.VeterinerId == id);
         BellekDepo.Kullanicilar.RemoveAll(k => k.Id == veteriner.KullaniciId);
         BellekDepo.Veterinerler.Remove(veteriner);

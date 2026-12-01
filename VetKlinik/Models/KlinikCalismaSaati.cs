@@ -1,8 +1,7 @@
 namespace VetKlinik.Models;
 
 /// <summary>
-/// Kliniğin haftanın her günü için açılış-kapanış saati (ödev madde 1:
-/// "Her kliniğin çalışma saatleri … tanımlanabilecektir").
+/// Kliniğin haftanın her günü için açılış ve kapanış saati.
 ///
 /// Tek klinik olduğu için ayrı bir Klinik sınıfı yok; haftanın 7 günü için 7 satır var.
 /// </summary>

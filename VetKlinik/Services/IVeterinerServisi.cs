@@ -3,7 +3,7 @@ using VetKlinik.Models;
 namespace VetKlinik.Services;
 
 /// <summary>
-/// Veterinerlerle ilgili işler (Hafta 2, Dependency Injection).
+/// Veterinerlerle ilgili yapılabilecek işler.
 ///
 /// Bir veteriner İKİ kayıttan oluşur: giriş hesabı (Kullanici: ad, e-posta, rol)
 /// ve veterinere özgü bilgiler (Veteriner: hizmetler, uzmanlıklar).

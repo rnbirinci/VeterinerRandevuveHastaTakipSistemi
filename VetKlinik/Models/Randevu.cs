@@ -17,8 +17,7 @@ public class Randevu
 
     // KOPYA ALANLAR: randevu oluşturulduğu anda Hizmet'ten kopyalanır.
     // Admin yarın muayene ücretini 500'den 600'e çıkarsa, bugün 500'e alınmış
-    // randevu 500 olarak kalmalıdır (ödev: "Randevu detayları (hizmet, süre,
-    // ücret, …) sistemde saklanacaktır").
+    // randevu 500 olarak kalmalıdır; randevu, alındığı andaki süre ve ücreti saklar.
     public int SureDakika { get; set; }
     public decimal Ucret { get; set; }
 

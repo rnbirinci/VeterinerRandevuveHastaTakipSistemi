@@ -16,9 +16,9 @@ public class Veteriner
 
     // ÇOKA-ÇOK İLİŞKİLER
     // Bir veteriner birçok hizmet verebilir, bir hizmeti birçok veteriner verebilir.
-    // Şimdilik yalnızca karşı tarafın Id'lerini tutuyoruz (hocanın Kitap.KategoriId'si gibi).
-    // Hafta 8'de EF Core bunları gezinme özelliklerine (List<Hizmet>) çevirip
-    // ara tabloyu kendisi oluşturacak.
+    // Şimdilik yalnızca karşı tarafın Id'lerini tutuyoruz. Veritabanına geçince
+    // EF Core bunları gezinme özelliklerine (List<Hizmet>) çevirip aradaki
+    // tabloyu kendisi oluşturacak.
     public List<int> HizmetIdleri { get; set; } = [];
     public List<int> UzmanlikAlaniIdleri { get; set; } = [];
 }

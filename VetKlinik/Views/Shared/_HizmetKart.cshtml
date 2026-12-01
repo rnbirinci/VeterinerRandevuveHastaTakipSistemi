@@ -1,0 +1,22 @@
+@*
+    PARTIAL VIEW: bir hizmetin kartı.
+
+    Adı alt çizgiyle başlar: "bu dosya tek başına bir sayfa değildir".
+    Views/Shared/ altında olduğu için her controller'ın view'ı kullanabilir.
+
+    Veriyi KENDİSİ GETİRMEZ; çağıran view hangi hizmeti verirse onu çizer:
+        <partial name="_HizmetKart" model="h" />
+*@
+@model Hizmet
+
+<div class="card h-100 shadow-sm">
+    <div class="card-body">
+        <h5 class="card-title">@Model.Ad</h5>
+        <p class="card-text text-muted mb-0">
+            @Model.SureDakika dakika
+        </p>
+    </div>
+    <div class="card-footer bg-white fw-semibold text-success">
+        @Model.Ucret.ToString("N0") TL
+    </div>
+</div>

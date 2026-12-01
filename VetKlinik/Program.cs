@@ -1,3 +1,5 @@
+using System.Globalization;
+using Microsoft.AspNetCore.Localization;
 using VetKlinik.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -5,13 +7,13 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 builder.Services.AddControllersWithViews();
 
-// SERVİSLER (Hafta 2, Dependency Injection)
+// SERVİSLER (Dependency Injection)
 // "Biri IHizmetServisi isterse ona BellekHizmetServisi ver."
-// Hafta 8'de yalnızca sağ taraf değişecek (BellekHizmetServisi → EF Core'lu sınıf).
+// Veritabanına geçince yalnızca sağ taraf değişecek (BellekHizmetServisi → EF Core'lu sınıf).
 //
 // Neden AddScoped? Veri şimdilik statik listelerde durduğu için üçü de
-// (Singleton / Scoped / Transient) çalışırdı; ama Hafta 8'de servislerin içine
-// gelecek DbContext Scoped (her HTTP isteği için bir tane) olmak ZORUNDA:
+// (Singleton / Scoped / Transient) çalışırdı; ama veritabanına geçince servislerin
+// içine gelecek DbContext Scoped (her HTTP isteği için bir tane) olmak ZORUNDA:
 //   • DbContext, bir istek boyunca okuduğu/değiştirdiği nesneleri takip eder
 //     (SaveChanges neyi kaydedeceğini buradan bilir). Singleton olsaydı bütün
 //     kullanıcıların değişiklikleri aynı nesnede birikirdi.
@@ -19,14 +21,27 @@ builder.Services.AddControllersWithViews();
 //     Singleton olsaydı iki kullanıcı aynı anda istek atınca hata alırdı.
 // Scoped bir şeyi kullanan servis de Scoped (veya daha kısa ömürlü) olmalı;
 // Singleton bir servis Scoped bir DbContext'i içine alamaz. Şimdiden Scoped
-// seçersek Hafta 8'de bu satırlara dokunmayız.
+// seçersek o gün bu satırlara dokunmamız gerekmez.
 //
-// Hocanın örneğindeki IZiyaretSayaci ise AddSingleton: sayacın uygulama boyunca
-// TEK bir tane olması, bütün isteklerde aynı sayının artması isteniyor.
+// AddSingleton ise uygulama boyunca TEK bir nesne gerektiğinde seçilir; örneğin
+// bütün isteklerde aynı sayının arttığı bir ziyaret sayacı.
 builder.Services.AddScoped<IHizmetServisi, BellekHizmetServisi>();
 builder.Services.AddScoped<IVeterinerServisi, BellekVeterinerServisi>();
+builder.Services.AddScoped<IKlinikServisi, BellekKlinikServisi>();
 
 var app = builder.Build();
+
+// KÜLTÜRÜ SABİTLİYORUZ
+// Sabitlemezsek kültür işletim sisteminden gelir: İngilizce bir makinede gün adları
+// "Monday" çıkar, formlarda "120,50" yanlış okunur. tr-TR ile gün adları Türkçe,
+// ondalık ayırıcı virgül olur.
+var trTR = new CultureInfo("tr-TR");
+app.UseRequestLocalization(new RequestLocalizationOptions
+{
+    DefaultRequestCulture = new RequestCulture(trTR),
+    SupportedCultures = [trTR],
+    SupportedUICultures = [trTR]
+});
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())

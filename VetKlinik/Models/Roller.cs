@@ -4,7 +4,7 @@ namespace VetKlinik.Models;
 /// Sistemdeki üç rolün adları, tek bir yerde.
 ///
 /// Neden sabit (const)? Rol adı kodun birçok yerinde geçecek: giriş, menü,
-/// Hafta 11'de [Authorize(Roles = Roller.Admin)]. "Admin" metnini her yere elle
+/// yetki kontrolleri [Authorize(Roles = Roller.Admin)]. "Admin" metnini her yere elle
 /// yazarsak bir yerde "admin" yazmak sessiz bir yetki açığı olur; sabitte
 /// yazım hatası derlemede yakalanır.
 ///

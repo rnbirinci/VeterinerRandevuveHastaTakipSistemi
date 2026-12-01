@@ -5,7 +5,7 @@ namespace VetKlinik.Services;
 
 /// <summary>
 /// IHizmetServisi'nin BELLEKTEKİ listelerle çalışan hali.
-/// GEÇİCİ: Hafta 8'de EF Core'lu karşılığı yazılınca silinecek.
+/// GEÇİCİ: Veritabanına geçince EF Core ile çalışan karşılığı yazılıp bu sınıf silinecek.
 /// </summary>
 public class BellekHizmetServisi : IHizmetServisi
 {
@@ -58,7 +58,7 @@ public class BellekHizmetServisi : IHizmetServisi
 
         // Veterinerlerin "verdiği hizmetler" listesinden de çıkar;
         // yoksa var olmayan bir hizmetin Id'si orada asılı kalır.
-        // (Hafta 8'de bu temizliği EF Core ara tabloda kendisi yapacak.)
+        // Veritabanına geçince bu temizliği EF Core aradaki tabloda kendisi yapacak.
         foreach (var vet in BellekDepo.Veterinerler)
             vet.HizmetIdleri.Remove(id);
 
