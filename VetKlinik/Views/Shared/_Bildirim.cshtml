@@ -1,0 +1,23 @@
+@*
+    İşlem sonrası bildirimi: "Kayıt eklendi", "Silinemez" gibi.
+
+    Controller kaydettikten sonra başka bir sayfaya yönlendirir (PRG). Yönlendirme
+    yeni bir istek olduğu için ViewData oraya taşınamaz; TempData ise bir sonraki
+    isteğe kadar yaşar ve okununca silinir. Bu yüzden mesaj yalnızca bir kez görünür.
+
+    Layout'ta durduğu için her sayfada çalışır; hiçbir view'ın ayrıca bir şey yazması gerekmez.
+*@
+@if (TempData["Mesaj"] is string mesaj)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @mesaj
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+    </div>
+}
+@if (TempData["Hata"] is string hata)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @hata
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+    </div>
+}

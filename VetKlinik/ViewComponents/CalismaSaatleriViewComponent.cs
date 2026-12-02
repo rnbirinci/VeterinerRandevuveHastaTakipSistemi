@@ -4,17 +4,15 @@ using VetKlinik.Services;
 
 namespace VetKlinik.ViewComponents;
 
-/// <summary>
-/// VIEW COMPONENT: kliniğin haftalık çalışma saatleri kutusu.
-///
-/// Partial ile farkı: Partial veriyi ALIR, View Component veriyi KENDİ GETİRİR.
-/// Bu kutuyu bir sayfaya koyan controller saatler için tek satır yazmaz;
-/// view'a <vc:calisma-saatleri /> etiketini eklemek yeterli. Ana sayfada
-/// kullanıyoruz; ileride randevu formunda da aynı etiketle kullanacağız.
-///
-/// Bu bir controller DEĞİLDİR: kendi URL'i yoktur, doğrudan HTTP isteği almaz.
-/// Ama controller'lardaki gibi servisleri constructor'dan alabilir.
-/// </summary>
+// VIEW COMPONENT: kliniğin haftalık çalışma saatleri kutusu.
+//
+// Partial ile farkı: Partial veriyi ALIR, View Component veriyi KENDİ GETİRİR.
+// Bu kutuyu bir sayfaya koyan controller saatler için tek satır yazmaz;
+// view'a <vc:calisma-saatleri /> etiketini eklemek yeterli. Ana sayfada
+// kullanıyoruz; ileride randevu formunda da aynı etiketle kullanacağız.
+//
+// Bu bir controller DEĞİLDİR: kendi URL'i yoktur, doğrudan HTTP isteği almaz.
+// Ama controller'lardaki gibi servisleri constructor'dan alabilir.
 public class CalismaSaatleriViewComponent : ViewComponent
 {
     private readonly IKlinikServisi _klinikServisi;

@@ -1,0 +1,41 @@
+@*
+    Ekle formunun aynısı; farkı alanların mevcut değerlerle dolu gelmesi ve formun
+    hangi hizmeti güncelleyeceğini adresteki id ile söylemesi (/Hizmet/Duzenle/3).
+*@
+@model HizmetFormVM
+@{
+    ViewData["Title"] = "Hizmeti düzenle";
+}
+
+<h1 class="h3 mb-3">Hizmeti düzenle</h1>
+
+<div class="col-md-6">
+    <form asp-action="Duzenle" asp-route-id="@Model.Id" method="post">
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+        <div class="mb-3">
+            <label asp-for="Ad" class="form-label"></label>
+            <input asp-for="Ad" class="form-control" />
+            <span asp-validation-for="Ad" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="SureDakika" class="form-label"></label>
+            <input asp-for="SureDakika" class="form-control" />
+            <span asp-validation-for="SureDakika" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Ucret" class="form-label"></label>
+            <input asp-for="Ucret" class="form-control" />
+            <span asp-validation-for="Ucret" class="text-danger"></span>
+        </div>
+
+        <p class="text-muted small">
+            Süre ve ücret değişikliği yalnızca bundan sonra alınacak randevuları etkiler.
+        </p>
+
+        <button type="submit" class="btn btn-primary">Kaydet</button>
+        <a asp-action="Index" class="btn btn-link">Vazgeç</a>
+    </form>
+</div>

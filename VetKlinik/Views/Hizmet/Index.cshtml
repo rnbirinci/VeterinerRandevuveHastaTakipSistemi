@@ -1,0 +1,42 @@
+@model List<Hizmet>
+@{
+    ViewData["Title"] = "Hizmetler";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Hizmetler</h1>
+    <a class="btn btn-success" asp-action="Ekle">Yeni hizmet</a>
+</div>
+
+@if (Model.Count == 0)
+{
+    <p class="text-muted">Henüz hizmet eklenmemiş.</p>
+}
+else
+{
+    <table class="table table-hover align-middle">
+        <thead>
+            <tr>
+                <th>Hizmet</th>
+                <th>Süre</th>
+                <th>Ücret</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (Hizmet h in Model)
+            {
+                <tr>
+                    <td>@h.Ad</td>
+                    <td>@h.SureDakika dk</td>
+                    <td>@h.Ucret.ToString("N2") TL</td>
+                    <td class="text-end">
+                        @* asp-route-id adrese id'yi ekler: /Hizmet/Duzenle/3 *@
+                        <a class="btn btn-sm btn-outline-primary" asp-action="Duzenle" asp-route-id="@h.Id">Düzenle</a>
+                        <a class="btn btn-sm btn-outline-danger" asp-action="Sil" asp-route-id="@h.Id">Sil</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

@@ -3,10 +3,8 @@ using VetKlinik.Models;
 
 namespace VetKlinik.Services;
 
-/// <summary>
-/// IHizmetServisi'nin BELLEKTEKİ listelerle çalışan hali.
-/// GEÇİCİ: Veritabanına geçince EF Core ile çalışan karşılığı yazılıp bu sınıf silinecek.
-/// </summary>
+// IHizmetServisi'nin BELLEKTEKİ listelerle çalışan hali.
+// GEÇİCİ: Veritabanına geçince EF Core ile çalışan karşılığı yazılıp bu sınıf silinecek.
 public class BellekHizmetServisi : IHizmetServisi
 {
     // Ada göre sıralı: listelerde ve açılır menülerde düzenli görünsün.

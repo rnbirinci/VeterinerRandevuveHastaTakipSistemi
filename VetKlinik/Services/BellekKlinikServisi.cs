@@ -3,10 +3,8 @@ using VetKlinik.Models;
 
 namespace VetKlinik.Services;
 
-/// <summary>
-/// IKlinikServisi'nin BELLEKTEKİ listelerle çalışan hali.
-/// GEÇİCİ: Veritabanına geçince EF Core ile çalışan karşılığı yazılıp bu sınıf silinecek.
-/// </summary>
+// IKlinikServisi'nin BELLEKTEKİ listelerle çalışan hali.
+// GEÇİCİ: Veritabanına geçince EF Core ile çalışan karşılığı yazılıp bu sınıf silinecek.
 public class BellekKlinikServisi : IKlinikServisi
 {
     public List<KlinikCalismaSaati> CalismaSaatleriniGetir()

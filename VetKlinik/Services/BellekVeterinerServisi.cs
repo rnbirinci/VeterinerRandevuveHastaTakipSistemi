@@ -3,10 +3,8 @@ using VetKlinik.Models;
 
 namespace VetKlinik.Services;
 
-/// <summary>
-/// IVeterinerServisi'nin BELLEKTEKİ listelerle çalışan hali.
-/// GEÇİCİ: Veritabanına geçince EF Core ile çalışan karşılığı yazılıp bu sınıf silinecek.
-/// </summary>
+// IVeterinerServisi'nin BELLEKTEKİ listelerle çalışan hali.
+// GEÇİCİ: Veritabanına geçince EF Core ile çalışan karşılığı yazılıp bu sınıf silinecek.
 public class BellekVeterinerServisi : IVeterinerServisi
 {
     public List<Veteriner> TumunuGetir()

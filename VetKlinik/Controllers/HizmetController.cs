@@ -1,0 +1,165 @@
+using Microsoft.AspNetCore.Mvc;
+using VetKlinik.Models;
+using VetKlinik.Services;
+using VetKlinik.ViewModels;
+
+namespace VetKlinik.Controllers;
+
+// Hizmetlerin listelenmesi, eklenmesi, düzenlenmesi ve silinmesi.
+// İleride yalnızca Admin rolü erişebilecek.
+public class HizmetController : Controller
+{
+    private readonly IHizmetServisi _hizmetServisi;
+
+    public HizmetController(IHizmetServisi hizmetServisi)
+    {
+        _hizmetServisi = hizmetServisi;
+    }
+
+    // GET /Hizmet
+    public IActionResult Index()
+    {
+        List<Hizmet> hizmetler = _hizmetServisi.TumunuGetir();
+        return View(hizmetler);
+    }
+
+    // ---------------- EKLE ----------------
+    // Her form iki action'dan oluşur: GET boş formu gösterir, POST gelen veriyi işler.
+
+    // GET /Hizmet/Ekle
+    [HttpGet]
+    public IActionResult Ekle()
+    {
+        return View(new HizmetFormVM());
+    }
+
+    // POST /Hizmet/Ekle
+    // [ValidateAntiForgeryToken]: form Tag Helper'ı forma gizli bir güvenlik anahtarı
+    // koyar; bu attribute o anahtarı kontrol eder. Başka bir sitenin kullanıcı adına
+    // bu adrese form göndermesini (CSRF) engeller.
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public IActionResult Ekle(HizmetFormVM girdi)
+    {
+        // Veri hatalıysa formu, kullanıcının yazdıklarıyla birlikte geri göster.
+        if (!ModelState.IsValid)
+        {
+            return View(girdi);
+        }
+
+        // Entity'yi biz kuruyoruz; hangi alanın formdan geleceğine biz karar veriyoruz.
+        Hizmet hizmet = new Hizmet
+        {
+            Ad = girdi.Ad.Trim(),
+            SureDakika = girdi.SureDakika ?? 0,   // ?? : soldaki null ise sağdakini (0) kullan. ViewModel'de int?, Hizmet'te int.
+            Ucret = girdi.Ucret ?? 0              // Doğrulama geçtiyse değer zaten doludur; 0'a hiç düşülmez.
+        };
+        _hizmetServisi.Ekle(hizmet);
+
+        // PRG (Post-Redirect-Get): kayıttan sonra View() değil yönlendirme dönüyoruz.
+        // View() dönseydik tarayıcıda F5'e basmak formu tekrar gönderip aynı hizmeti
+        // ikinci kez eklerdi. Mesaj, yönlendirmeden sonraki isteğe TempData ile taşınır.
+        TempData["Mesaj"] = $"\"{hizmet.Ad}\" eklendi.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    // ---------------- DÜZENLE ----------------
+
+    // GET /Hizmet/Duzenle/3
+    [HttpGet]
+    public IActionResult Duzenle(int id)
+    {
+        Hizmet? hizmet = _hizmetServisi.Getir(id);
+        if (hizmet == null)
+        {
+            return NotFound();
+        }
+
+        // Formu mevcut değerlerle doldurmak için entity'yi ViewModel'e kopyalıyoruz.
+        HizmetFormVM vm = new HizmetFormVM
+        {
+            Id = hizmet.Id,
+            Ad = hizmet.Ad,
+            SureDakika = hizmet.SureDakika,
+            Ucret = hizmet.Ucret
+        };
+        return View(vm);
+    }
+
+    // POST /Hizmet/Duzenle/3
+    // Hangi hizmetin güncelleneceği adresteki id'den gelir.
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public IActionResult Duzenle(int id, HizmetFormVM girdi)
+    {
+        if (!ModelState.IsValid)
+        {
+            return View(girdi);
+        }
+
+        Hizmet hizmet = new Hizmet
+        {
+            Id = id,
+            Ad = girdi.Ad.Trim(),
+            SureDakika = girdi.SureDakika ?? 0,   // null ise 0 (açıklaması Ekle action'ında)
+            Ucret = girdi.Ucret ?? 0
+        };
+
+        bool guncellendi = _hizmetServisi.Guncelle(hizmet);
+        if (!guncellendi)
+        {
+            return NotFound();
+        }
+
+        TempData["Mesaj"] = $"\"{hizmet.Ad}\" güncellendi.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    // ---------------- SİL ----------------
+    // Silme de iki adımlı: GET "emin misiniz?" sayfasını gösterir, POST siler.
+    // Silme işini GET ile yapmak tehlikelidir: bir linke tıklamak, hatta tarayıcının
+    // sayfayı önceden yüklemesi bile kaydı silebilirdi.
+
+    // GET /Hizmet/Sil/3
+    [HttpGet]
+    public IActionResult Sil(int id)
+    {
+        Hizmet? hizmet = _hizmetServisi.Getir(id);
+        if (hizmet == null)
+        {
+            return NotFound();
+        }
+
+        // Randevusu olan hizmet silinemez; onay sayfası bunu önceden söylesin.
+        ViewData["RandevusuVar"] = _hizmetServisi.RandevusuVarMi(id);
+        return View(hizmet);
+    }
+
+    // POST /Hizmet/Sil/3
+    // GET ve POST metotlarının parametreleri aynı (int id) olduğu için C# ikisine
+    // aynı adı vermemize izin vermez. Metodun adı SilOnay, ama [ActionName("Sil")]
+    // sayesinde adresi yine /Hizmet/Sil.
+    [HttpPost]
+    [ActionName("Sil")]
+    [ValidateAntiForgeryToken]
+    public IActionResult SilOnay(int id)
+    {
+        Hizmet? hizmet = _hizmetServisi.Getir(id);
+        if (hizmet == null)
+        {
+            return NotFound();
+        }
+
+        // Onay sayfasında buton gizlense bile bu kontrol burada da şart:
+        // istek tarayıcı dışından da gönderilebilir.
+        if (_hizmetServisi.RandevusuVarMi(id))
+        {
+            TempData["Hata"] = $"\"{hizmet.Ad}\" silinemez; bu hizmete ait randevular var.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        _hizmetServisi.Sil(id);
+        TempData["Mesaj"] = $"\"{hizmet.Ad}\" silindi.";
+        return RedirectToAction(nameof(Index));
+    }
+}

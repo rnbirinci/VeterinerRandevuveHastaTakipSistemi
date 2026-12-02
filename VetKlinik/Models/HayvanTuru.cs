@@ -2,15 +2,13 @@ using System.ComponentModel.DataAnnotations;
 
 namespace VetKlinik.Models;
 
-/// <summary>
-/// Evcil hayvanın türü.
-///
-/// Neden string değil de enum? Değerler sabit ve az sayıda. "Kedi" yerine "Kdi"
-/// yazmak string'te sessizce geçer, enum'da derleme hatası verir.
-///
-/// [Display(Name = ...)] ekranda görünecek Türkçe adı belirler. Formdaki tür
-/// açılır listesi (Html.GetEnumSelectList) bu adları kullanır.
-/// </summary>
+// Evcil hayvanın türü.
+//
+// Neden string değil de enum? Değerler sabit ve az sayıda. "Kedi" yerine "Kdi"
+// yazmak string'te sessizce geçer, enum'da derleme hatası verir.
+//
+// [Display(Name = ...)] ekranda görünecek Türkçe adı belirler. Formdaki tür
+// açılır listesi (Html.GetEnumSelectList) bu adları kullanır.
 public enum HayvanTuru
 {
     Kedi = 1,

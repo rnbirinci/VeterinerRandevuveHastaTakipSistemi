@@ -2,12 +2,10 @@ using VetKlinik.Models;
 
 namespace VetKlinik.Services;
 
-/// <summary>
-/// Kliniğin genel bilgileri. Şimdilik yalnızca haftalık çalışma saatleri;
-/// sistemde tek bir klinik olduğu için klinik ekleme/silme yok.
-/// </summary>
+// Kliniğin genel bilgileri. Şimdilik yalnızca haftalık çalışma saatleri;
+// sistemde tek bir klinik olduğu için klinik ekleme/silme yok.
 public interface IKlinikServisi
 {
-    /// <summary>Yedi günün çalışma saatleri, Pazartesi'den Pazar'a sıralı.</summary>
+    // Yedi günün çalışma saatleri, Pazartesi'den Pazar'a sıralı.
     List<KlinikCalismaSaati> CalismaSaatleriniGetir();
 }

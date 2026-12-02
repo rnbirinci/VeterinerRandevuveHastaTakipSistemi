@@ -2,35 +2,33 @@ using VetKlinik.Models;
 
 namespace VetKlinik.Services;
 
-/// <summary>
-/// Veterinerlerle ilgili yapılabilecek işler.
-///
-/// Bir veteriner İKİ kayıttan oluşur: giriş hesabı (Kullanici: ad, e-posta, rol)
-/// ve veterinere özgü bilgiler (Veteriner: hizmetler, uzmanlıklar).
-/// Ekleme/silme bu ikisini BİRLİKTE yapar; controller bu ayrıntıyı bilmez.
-/// </summary>
+// Veterinerlerle ilgili yapılabilecek işler.
+//
+// Bir veteriner İKİ kayıttan oluşur: giriş hesabı (Kullanici: ad, e-posta, rol)
+// ve veterinere özgü bilgiler (Veteriner: hizmetler, uzmanlıklar).
+// Ekleme/silme bu ikisini BİRLİKTE yapar; controller bu ayrıntıyı bilmez.
 public interface IVeterinerServisi
 {
     List<Veteriner> TumunuGetir();
 
-    /// <summary>Bulamazsa null döner → controller NotFound() verir.</summary>
+    // Bulamazsa null döner → controller NotFound() verir.
     Veteriner? Getir(int id);
 
-    /// <summary>Veterinerin giriş hesabı (adını ve e-postasını göstermek için).</summary>
+    // Veterinerin giriş hesabı (adını ve e-postasını göstermek için).
     Kullanici? KullaniciGetir(string kullaniciId);
 
-    /// <summary>Formdaki "uzmanlık alanları" seçenekleri için.</summary>
+    // Formdaki "uzmanlık alanları" seçenekleri için.
     List<UzmanlikAlani> UzmanlikAlanlariniGetir();
 
-    /// <summary>Önce Veteriner rolünde bir Kullanici, sonra ona bağlı Veteriner kaydı oluşturur.</summary>
+    // Önce Veteriner rolünde bir Kullanici, sonra ona bağlı Veteriner kaydı oluşturur.
     Veteriner Ekle(Veteriner veteriner, string adSoyad, string email);
 
-    /// <summary>Bulamazsa false döner.</summary>
+    // Bulamazsa false döner.
     bool Guncelle(Veteriner veteriner, string adSoyad, string email);
 
-    /// <summary>Bu veterinere bağlı randevu var mı? Varsa silinemez.</summary>
+    // Bu veterinere bağlı randevu var mı? Varsa silinemez.
     bool RandevusuVarMi(int id);
 
-    /// <summary>Veteriner kaydını, müsaitlik saatlerini ve giriş hesabını siler.</summary>
+    // Veteriner kaydını, müsaitlik saatlerini ve giriş hesabını siler.
     bool Sil(int id);
 }

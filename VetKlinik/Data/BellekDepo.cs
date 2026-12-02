@@ -2,16 +2,14 @@ using VetKlinik.Models;
 
 namespace VetKlinik.Data;
 
-/// <summary>
-/// GEÇİCİ VERİ KAYNAĞI: bellekte duran listeler.
-///
-/// Veritabanı (EF Core) eklenene kadar veriyi burada tutuyoruz. Sınırı:
-/// uygulama yeniden başlayınca eklenen her şey kaybolur ve aşağıdaki
-/// örnek verilere geri döner.
-///
-/// Controller'lar bu sınıfa DOĞRUDAN erişmez, servisler üzerinden erişir.
-/// Böylece bu dosya silinip yerine DbContext geldiğinde controller'lar hiç değişmez.
-/// </summary>
+// GEÇİCİ VERİ KAYNAĞI: bellekte duran listeler.
+//
+// Veritabanı (EF Core) eklenene kadar veriyi burada tutuyoruz. Sınırı:
+// uygulama yeniden başlayınca eklenen her şey kaybolur ve aşağıdaki
+// örnek verilere geri döner.
+//
+// Controller'lar bu sınıfa DOĞRUDAN erişmez, servisler üzerinden erişir.
+// Böylece bu dosya silinip yerine DbContext geldiğinde controller'lar hiç değişmez.
 public static class BellekDepo
 {
     public static readonly List<Kullanici> Kullanicilar = [];
@@ -25,20 +23,16 @@ public static class BellekDepo
     public static readonly List<Randevu> Randevular = [];
     public static readonly List<MuayeneNotu> MuayeneNotlari = [];
 
-    /// <summary>
-    /// Bir listedeki en büyük Id'nin bir fazlası. Veritabanında bu işi
-    /// "otomatik artan" (IDENTITY / AUTOINCREMENT) sütun yapacak.
-    /// </summary>
+    // Bir listedeki en büyük Id'nin bir fazlası. Veritabanında bu işi
+    // "otomatik artan" (IDENTITY / AUTOINCREMENT) sütun yapacak.
     public static int YeniId<T>(List<T> liste, Func<T, int> idSec)
     {
         return liste.Count == 0 ? 1 : liste.Max(idSec) + 1;
     }
 
-    /// <summary>
-    /// Statik yapıcı (static constructor): sınıf İLK KEZ kullanıldığında,
-    /// yalnızca BİR KEZ çalışır. Örnek verileri burada yüklüyoruz.
-    /// Veritabanına geçince bu verilerin karşılığı "seed data" olacak.
-    /// </summary>
+    // Statik yapıcı (static constructor): sınıf İLK KEZ kullanıldığında,
+    // yalnızca BİR KEZ çalışır. Örnek verileri burada yüklüyoruz.
+    // Veritabanına geçince bu verilerin karşılığı "seed data" olacak.
     static BellekDepo()
     {
         // ---------------- Kullanıcılar ----------------
@@ -173,7 +167,7 @@ public static class BellekDepo
         });
     }
 
-    /// <summary>Bugünden sonraki ilk "gun" gününün verilen saatini döndürür.</summary>
+    // Bugünden sonraki ilk "gun" gününün verilen saatini döndürür.
     private static DateTime SonrakiGun(DayOfWeek gun, int saat, int dakika)
     {
         var tarih = DateTime.Today.AddDays(1);

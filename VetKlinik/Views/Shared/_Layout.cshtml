@@ -31,7 +31,10 @@
                         <li class="nav-item">
                             <a class="nav-link" asp-controller="Home" asp-action="Index">Ana Sayfa</a>
                         </li>
-                        @* Hizmetler, Veterinerler, Hayvanlarım... sayfaları yazıldıkça buraya eklenecek. *@
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Hizmet" asp-action="Index">Hizmetler</a>
+                        </li>
+                        @* Veterinerler, Hayvanlarım... sayfaları yazıldıkça buraya eklenecek. *@
                     </ul>
                 </div>
             </div>
@@ -40,6 +43,9 @@
 
     <div class="container">
         <main role="main" class="pb-3">
+            @* "Kayıt eklendi" gibi işlem sonrası mesajlar, içeriğin hemen üstünde. *@
+            <partial name="_Bildirim" />
+
             @* Çalışan view'ın çıktısı buraya yerleşir; layout'ta TAM BİR KEZ bulunmalıdır. *@
             @RenderBody()
         </main>
