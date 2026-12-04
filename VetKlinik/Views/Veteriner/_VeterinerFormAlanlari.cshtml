@@ -1,0 +1,53 @@
+@*
+    Ekle ve Duzenle formlarının ORTAK alanları. İki sayfa da bu partial'ı çağırır;
+    bir alan eklemek gerektiğinde yalnızca bu dosya değişir.
+
+    Views/Veteriner/ altında durduğu için yalnızca bu controller'ın view'ları görür.
+*@
+@model VeterinerFormVM
+
+<div class="mb-3">
+    <label asp-for="AdSoyad" class="form-label"></label>
+    <input asp-for="AdSoyad" class="form-control" />
+    <span asp-validation-for="AdSoyad" class="text-danger"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Email" class="form-label"></label>
+    <input asp-for="Email" class="form-control" />
+    <span asp-validation-for="Email" class="text-danger"></span>
+</div>
+
+<div class="row">
+    <div class="col-sm-6 mb-3">
+        <label class="form-label fw-semibold">Verdiği hizmetler</label>
+        @foreach (Hizmet h in Model.TumHizmetler)
+        {
+            @*
+                Bütün checkbox'ların name'i aynı: "HizmetIdleri". İşaretlenenlerin value'ları
+                gönderilir (HizmetIdleri=1&HizmetIdleri=4) ve model binding onları listeye toplar.
+
+                checked="@(...)": Razor, değer false ise bu özelliği HTML'e hiç yazmaz,
+                true ise checked="checked" yazar. Böylece düzenlemede veterinerin mevcut
+                hizmetleri işaretli gelir.
+            *@
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="HizmetIdleri" value="@h.Id"
+                       id="hizmet-@h.Id" checked="@(Model.HizmetIdleri.Contains(h.Id))" />
+                <label class="form-check-label" for="hizmet-@h.Id">@h.Ad</label>
+            </div>
+        }
+    </div>
+
+    <div class="col-sm-6 mb-3">
+        <label class="form-label fw-semibold">Uzmanlık alanları</label>
+        @foreach (UzmanlikAlani u in Model.TumUzmanliklar)
+        {
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="UzmanlikAlaniIdleri" value="@u.Id"
+                       id="uzmanlik-@u.Id" checked="@(Model.UzmanlikAlaniIdleri.Contains(u.Id))" />
+                <label class="form-check-label" for="uzmanlik-@u.Id">@u.Ad</label>
+            </div>
+        }
+    </div>
+</div>

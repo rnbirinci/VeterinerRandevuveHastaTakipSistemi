@@ -1,0 +1,53 @@
+@*
+    Model, controller'ın hazırladığı satırlar. Ad, e-posta ve hizmet adları farklı
+    yerlerden geliyor ama view bunu bilmez; yalnızca hazır satırları gösterir.
+*@
+@model List<VeterinerSatirVM>
+@{
+    ViewData["Title"] = "Veterinerler";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Veterinerler</h1>
+    <a class="btn btn-success" asp-action="Ekle">Yeni veteriner</a>
+</div>
+
+@if (Model.Count == 0)
+{
+    <p class="text-muted">Henüz veteriner eklenmemiş.</p>
+}
+else
+{
+    <table class="table table-hover align-middle">
+        <thead>
+            <tr>
+                <th>Ad soyad</th>
+                <th>Uzmanlık</th>
+                <th>Verdiği hizmetler</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (VeterinerSatirVM v in Model)
+            {
+                <tr>
+                    <td>
+                        @v.AdSoyad
+                        <div class="small text-muted">@v.Email</div>
+                    </td>
+                    <td>@string.Join(", ", v.Uzmanliklar)</td>
+                    <td>
+                        @foreach (string hizmetAdi in v.Hizmetler)
+                        {
+                            <span class="badge text-bg-light border me-1">@hizmetAdi</span>
+                        }
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <a class="btn btn-sm btn-outline-primary" asp-action="Duzenle" asp-route-id="@v.Id">Düzenle</a>
+                        <a class="btn btn-sm btn-outline-danger" asp-action="Sil" asp-route-id="@v.Id">Sil</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

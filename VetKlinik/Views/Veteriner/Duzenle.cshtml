@@ -1,0 +1,17 @@
+@model VeterinerFormVM
+@{
+    ViewData["Title"] = "Veterineri düzenle";
+}
+
+<h1 class="h3 mb-3">Veterineri düzenle</h1>
+
+<div class="col-md-8">
+    <form asp-action="Duzenle" asp-route-id="@Model.Id" method="post">
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+        <partial name="_VeterinerFormAlanlari" model="Model" />
+
+        <button type="submit" class="btn btn-primary">Kaydet</button>
+        <a asp-action="Index" class="btn btn-link">Vazgeç</a>
+    </form>
+</div>
