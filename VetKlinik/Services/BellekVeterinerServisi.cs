@@ -82,4 +82,37 @@ public class BellekVeterinerServisi : IVeterinerServisi
         BellekDepo.Veterinerler.Remove(veteriner);
         return true;
     }
+
+    // ---------------- MÜSAİTLİK SAATLERİ ----------------
+
+    public List<MusaitlikSaati> MusaitlikSaatleriniGetir(int veterinerId)
+    {
+        return BellekDepo.MusaitlikSaatleri
+            .Where(m => m.VeterinerId == veterinerId)
+            .OrderBy(m => ((int)m.Gun + 6) % 7)   // Pazar 0 olduğu için kaydırıyoruz: Pazartesi 0, Pazar 6
+            .ThenBy(m => m.Baslangic)             // aynı gündeki aralıklar kendi içinde saate göre
+            .ToList();
+    }
+
+    public MusaitlikSaati MusaitlikEkle(MusaitlikSaati saat)
+    {
+        saat.Id = BellekDepo.YeniId(BellekDepo.MusaitlikSaatleri, m => m.Id);
+        BellekDepo.MusaitlikSaatleri.Add(saat);
+        return saat;
+    }
+
+    public bool MusaitlikSil(int veterinerId, int saatId)
+    {
+        // Yalnızca Id'ye bakmıyoruz, veterinere ait olup olmadığını da kontrol ediyoruz.
+        // Böylece adres elle değiştirilip başka bir veterinerin saati silinemez.
+        MusaitlikSaati? saat = BellekDepo.MusaitlikSaatleri
+            .FirstOrDefault(m => m.Id == saatId && m.VeterinerId == veterinerId);
+        if (saat == null)
+        {
+            return false;
+        }
+
+        BellekDepo.MusaitlikSaatleri.Remove(saat);
+        return true;
+    }
 }

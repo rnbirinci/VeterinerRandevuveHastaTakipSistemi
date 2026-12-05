@@ -31,4 +31,14 @@ public interface IVeterinerServisi
 
     // Veteriner kaydını, müsaitlik saatlerini ve giriş hesabını siler.
     bool Sil(int id);
+
+    // ---------------- MÜSAİTLİK SAATLERİ ----------------
+
+    // Veterinerin haftalık çalışma aralıkları; Pazartesi'den Pazar'a, aynı gün içinde saate göre sıralı.
+    List<MusaitlikSaati> MusaitlikSaatleriniGetir(int veterinerId);
+
+    MusaitlikSaati MusaitlikEkle(MusaitlikSaati saat);
+
+    // Saat bulunamazsa ya da başka bir veterinere aitse silmez, false döner.
+    bool MusaitlikSil(int veterinerId, int saatId);
 }

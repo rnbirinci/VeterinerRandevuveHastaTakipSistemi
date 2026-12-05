@@ -1,0 +1,96 @@
+@*
+    Bir veterinerin haftalık çalışma saatleri: solda mevcut saatler ve ekleme formu,
+    sağda kliniğin çalışma saatleri (ana sayfadaki View Component'in aynısı).
+*@
+@using System.Globalization
+@model MusaitlikVM
+@{
+    ViewData["Title"] = "Çalışma saatleri";
+    DateTimeFormatInfo tarihBicimi = CultureInfo.CurrentCulture.DateTimeFormat;
+
+    // Açılır listede günler Pazartesi'den başlasın diye sırayı elle veriyoruz.
+    // (DayOfWeek enum'unda Pazar ilk sıradadır.)
+    DayOfWeek[] gunler =
+    {
+        DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday,
+        DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday
+    };
+}
+
+<h1 class="h3 mb-1">Çalışma saatleri</h1>
+<p class="text-muted mb-4">@Model.AdSoyad</p>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        @if (Model.Saatler.Count == 0)
+        {
+            <p class="text-muted">Bu veterinerin henüz çalışma saati yok.</p>
+        }
+        else
+        {
+            <table class="table align-middle">
+                <thead>
+                    <tr>
+                        <th>Gün</th>
+                        <th>Saat aralığı</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (MusaitlikSaati s in Model.Saatler)
+                    {
+                        <tr>
+                            <td>@tarihBicimi.GetDayName(s.Gun)</td>
+                            <td>@s.Baslangic.ToString("HH:mm") - @s.Bitis.ToString("HH:mm")</td>
+                            <td class="text-end">
+                                @* Her satırın kendi küçük formu var; hangi saatin silineceği adreste (saatId) gider. *@
+                                <form asp-action="MusaitlikSil" asp-route-id="@Model.VeterinerId" asp-route-saatId="@s.Id" method="post">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+
+        <div class="card mt-4">
+            <div class="card-header fw-semibold">Yeni çalışma saati</div>
+            <div class="card-body">
+                <form asp-action="MusaitlikEkle" asp-route-id="@Model.VeterinerId" method="post">
+                    <div class="row g-3 align-items-end">
+                        <div class="col-sm-4">
+                            <label asp-for="Gun" class="form-label"></label>
+                            <select asp-for="Gun" class="form-select">
+                                <option value="">Gün seçin</option>
+                                @foreach (DayOfWeek g in gunler)
+                                {
+                                    <option value="@g">@tarihBicimi.GetDayName(g)</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-sm-3">
+                            <label asp-for="Baslangic" class="form-label"></label>
+                            @* type="time" yazmazsak tag helper düz metin kutusu üretir; bununla tarayıcı saat seçici gösterir. *@
+                            <input asp-for="Baslangic" type="time" class="form-control" />
+                        </div>
+                        <div class="col-sm-3">
+                            <label asp-for="Bitis" class="form-label"></label>
+                            <input asp-for="Bitis" type="time" class="form-control" />
+                        </div>
+                        <div class="col-sm-2">
+                            <button type="submit" class="btn btn-success w-100">Ekle</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <a asp-action="Index" class="btn btn-link px-0 mt-3">Veteriner listesine dön</a>
+    </div>
+
+    <div class="col-lg-4">
+        @* Saatler kliniğin açık olduğu aralıkta olmalı; yanında görmek kolaylık sağlar. *@
+        <vc:calisma-saatleri />
+    </div>
+</div>

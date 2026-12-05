@@ -5,7 +5,7 @@ using VetKlinik.ViewModels;
 
 namespace VetKlinik.Controllers;
 
-// Veterinerlerin listelenmesi, eklenmesi, düzenlenmesi ve silinmesi.
+// Veterinerlerin listelenmesi, eklenmesi, düzenlenmesi, silinmesi ve haftalık çalışma saatleri.
 // İleride yalnızca Admin rolü erişebilecek.
 public class VeterinerController : Controller
 {
@@ -161,6 +161,80 @@ public class VeterinerController : Controller
         _veterinerServisi.Sil(id);
         TempData["Mesaj"] = $"\"{adSoyad}\" silindi.";
         return RedirectToAction(nameof(Index));
+    }
+
+    // ---------------- MÜSAİTLİK SAATLERİ ----------------
+
+    // GET /Veteriner/Musaitlik/2
+    // Liste ve ekleme formu aynı sayfada. Ekleme ve silme kendi POST action'larına
+    // gider, işini yapar ve PRG ile yine bu sayfaya döner.
+    [HttpGet]
+    public IActionResult Musaitlik(int id)
+    {
+        Veteriner? veteriner = _veterinerServisi.Getir(id);
+        if (veteriner == null)
+        {
+            return NotFound();
+        }
+
+        Kullanici? hesap = _veterinerServisi.KullaniciGetir(veteriner.KullaniciId);
+        MusaitlikVM vm = new MusaitlikVM
+        {
+            VeterinerId = veteriner.Id,
+            AdSoyad = hesap?.AdSoyad ?? "",
+            Saatler = _veterinerServisi.MusaitlikSaatleriniGetir(veteriner.Id)
+        };
+        return View(vm);
+    }
+
+    // POST /Veteriner/MusaitlikEkle/2
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public IActionResult MusaitlikEkle(int id, MusaitlikVM girdi)
+    {
+        if (_veterinerServisi.Getir(id) == null)
+        {
+            return NotFound();
+        }
+
+        // Şimdilik yalnızca boş alanları engelliyoruz. Bitişin başlangıçtan sonra olması,
+        // kliniğin açık olduğu saatler içinde kalması ve çakışma kontrolü doğrulama
+        // kuralları eklenirken gelecek.
+        if (girdi.Gun == null || girdi.Baslangic == null || girdi.Bitis == null)
+        {
+            TempData["Hata"] = "Gün, başlangıç ve bitiş saatinin hepsini seçin.";
+            return RedirectToAction(nameof(Musaitlik), new { id = id });
+        }
+
+        // .Value : nullable bir değişkenin içindeki asıl değeri verir.
+        // Yukarıda null olmadıklarını kontrol ettiğimiz için burada güvenle kullanabiliriz.
+        MusaitlikSaati saat = new MusaitlikSaati
+        {
+            VeterinerId = id,   // Hangi veterinere ekleneceği formdan değil adresten gelir.
+            Gun = girdi.Gun.Value,
+            Baslangic = girdi.Baslangic.Value,
+            Bitis = girdi.Bitis.Value
+        };
+        _veterinerServisi.MusaitlikEkle(saat);
+
+        TempData["Mesaj"] = "Çalışma saati eklendi.";
+        return RedirectToAction(nameof(Musaitlik), new { id = id });
+    }
+
+    // POST /Veteriner/MusaitlikSil/2?saatId=5
+    // Silme bir veri değişikliği olduğu için GET link değil, POST form ile yapılır.
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public IActionResult MusaitlikSil(int id, int saatId)
+    {
+        bool silindi = _veterinerServisi.MusaitlikSil(id, saatId);
+        if (!silindi)
+        {
+            return NotFound();
+        }
+
+        TempData["Mesaj"] = "Çalışma saati silindi.";
+        return RedirectToAction(nameof(Musaitlik), new { id = id });
     }
 
     // ---------------- YARDIMCI METOTLAR ----------------

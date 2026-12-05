@@ -3,7 +3,10 @@
     ViewData["Title"] = "Veterineri düzenle";
 }
 
-<h1 class="h3 mb-3">Veterineri düzenle</h1>
+<div class="d-flex justify-content-between align-items-center mb-3 col-md-8">
+    <h1 class="h3 mb-0">Veterineri düzenle</h1>
+    <a class="btn btn-outline-secondary" asp-action="Musaitlik" asp-route-id="@Model.Id">Çalışma saatleri</a>
+</div>
 
 <div class="col-md-8">
     <form asp-action="Duzenle" asp-route-id="@Model.Id" method="post">
