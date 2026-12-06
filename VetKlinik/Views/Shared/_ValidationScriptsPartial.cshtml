@@ -1,2 +1,15 @@
-﻿<script src="~/lib/jquery-validation/dist/jquery.validate.min.js"></script>
+﻿@*
+    İstemci tarafı doğrulamanın script'leri. Form olan sayfalar bunu Scripts bölümünde çağırır:
+        @section Scripts { <partial name="_ValidationScriptsPartial" /> }
+
+    1) jquery.validate: kuralları tarayıcıda çalıştıran kütüphane
+    2) unobtrusive: tag helper'ların input'lara yazdığı data-val-* özelliklerini okuyup
+       kurala çeviren köprü. ViewModel'deki [Required], [Range]... böylece tarayıcıya ulaşır.
+    3) dogrulama-tr.js: Türkçe sayı biçimi ("450,50")
+
+    İstemci doğrulaması yalnızca kullanıcıya kolaylıktır, hatayı form gönderilmeden gösterir.
+    Güvenlik sunucudadır: script atlanırsa ModelState yine aynı kuralları kontrol eder.
+*@
+<script src="~/lib/jquery-validation/dist/jquery.validate.min.js"></script>
 <script src="~/lib/jquery-validation-unobtrusive/dist/jquery.validate.unobtrusive.min.js"></script>
+<script src="~/js/dogrulama-tr.js" asp-append-version="true"></script>

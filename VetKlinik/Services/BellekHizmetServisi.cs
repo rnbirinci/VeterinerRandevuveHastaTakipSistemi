@@ -41,6 +41,14 @@ public class BellekHizmetServisi : IHizmetServisi
         return true;
     }
 
+    public bool AyniAdVarMi(string ad, int haricId)
+    {
+        // CurrentCultureIgnoreCase: Türkçe kurallarıyla, büyük/küçük harf farkı gözetmeden
+        // karşılaştırır. Böylece "aşı uygulaması" ile "AŞI UYGULAMASI" aynı sayılır.
+        return BellekDepo.Hizmetler.Any(h => h.Id != haricId
+            && string.Equals(h.Ad, ad.Trim(), StringComparison.CurrentCultureIgnoreCase));
+    }
+
     public bool RandevusuVarMi(int id)
     {
         return BellekDepo.Randevular.Any(r => r.HizmetId == id);

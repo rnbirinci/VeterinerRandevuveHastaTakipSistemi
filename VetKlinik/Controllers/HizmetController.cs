@@ -41,6 +41,11 @@ public class HizmetController : Controller
     [ValidateAntiForgeryToken]
     public IActionResult Ekle(HizmetFormVM girdi)
     {
+        // Buraya gelindiğinde ViewModel'deki attribute kuralları zaten çalıştı,
+        // sonuçları ModelState'te bekliyor. Kayıtlara bakmayı gerektiren kuralı
+        // da biz kontrol edip aynı yere ekliyoruz. Eklemede hariç tutulacak hizmet yok: 0.
+        AdKuraliniKontrolEt(girdi, 0);
+
         // Veri hatalıysa formu, kullanıcının yazdıklarıyla birlikte geri göster.
         if (!ModelState.IsValid)
         {
@@ -92,6 +97,10 @@ public class HizmetController : Controller
     [ValidateAntiForgeryToken]
     public IActionResult Duzenle(int id, HizmetFormVM girdi)
     {
+        // Hizmetin kendi adı sayılmasın diye kendi id'sini hariç tutuyoruz;
+        // yoksa adı değiştirmeden kaydetmek bile "zaten var" hatası verirdi.
+        AdKuraliniKontrolEt(girdi, id);
+
         if (!ModelState.IsValid)
         {
             return View(girdi);
@@ -161,5 +170,19 @@ public class HizmetController : Controller
         _hizmetServisi.Sil(id);
         TempData["Mesaj"] = $"\"{hizmet.Ad}\" silindi.";
         return RedirectToAction(nameof(Index));
+    }
+
+    // ---------------- YARDIMCI METOTLAR ----------------
+
+    // "Aynı adda hizmet var mı?" kuralı kayıtlara bakmayı gerektirdiği için attribute
+    // ile yazılamaz. Hata bulursa ModelState'e ekler; ilk parametre hatanın hangi
+    // alanın altında görüneceği.
+    private void AdKuraliniKontrolEt(HizmetFormVM girdi, int haricId)
+    {
+        // Ad boş gelirse null olabilir; o durumu [Required] zaten yakaladığı için atlıyoruz.
+        if (girdi.Ad != null && _hizmetServisi.AyniAdVarMi(girdi.Ad, haricId))
+        {
+            ModelState.AddModelError(nameof(HizmetFormVM.Ad), "Bu adla bir hizmet zaten var.");
+        }
     }
 }

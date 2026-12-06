@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Mvc;
 using VetKlinik.Models;
 using VetKlinik.Services;
@@ -11,13 +12,17 @@ public class VeterinerController : Controller
 {
     private readonly IVeterinerServisi _veterinerServisi;
     private readonly IHizmetServisi _hizmetServisi;
+    private readonly IKlinikServisi _klinikServisi;
 
-    // Hizmet adlarını göstermek ve formdaki hizmet seçeneklerini çizmek için
-    // hizmet servisine de ihtiyacımız var; ikisini de constructor'dan istiyoruz.
-    public VeterinerController(IVeterinerServisi veterinerServisi, IHizmetServisi hizmetServisi)
+    // Hizmet adlarını göstermek ve formdaki hizmet seçeneklerini çizmek için hizmet
+    // servisine, müsaitlik saatlerini kliniğin saatleriyle karşılaştırmak için de
+    // klinik servisine ihtiyacımız var; hepsini constructor'dan istiyoruz.
+    public VeterinerController(IVeterinerServisi veterinerServisi, IHizmetServisi hizmetServisi,
+        IKlinikServisi klinikServisi)
     {
         _veterinerServisi = veterinerServisi;
         _hizmetServisi = hizmetServisi;
+        _klinikServisi = klinikServisi;
     }
 
     // GET /Veteriner
@@ -47,6 +52,10 @@ public class VeterinerController : Controller
     [ValidateAntiForgeryToken]
     public IActionResult Ekle(VeterinerFormVM girdi)
     {
+        // Attribute'lerin yazamayacağı kurallar (kayıtlara bakmak gerekiyor).
+        // Eklemede hariç tutulacak veteriner yok, o yüzden 0.
+        KurallariKontrolEt(girdi, 0);
+
         if (!ModelState.IsValid)
         {
             // Seçenek listeleri formdan gelmez; form tekrar çizilecekse yeniden doldurulmalı.
@@ -96,6 +105,8 @@ public class VeterinerController : Controller
     [ValidateAntiForgeryToken]
     public IActionResult Duzenle(int id, VeterinerFormVM girdi)
     {
+        KurallariKontrolEt(girdi, id);
+
         if (!ModelState.IsValid)
         {
             SecenekleriDoldur(girdi);
@@ -177,13 +188,8 @@ public class VeterinerController : Controller
             return NotFound();
         }
 
-        Kullanici? hesap = _veterinerServisi.KullaniciGetir(veteriner.KullaniciId);
-        MusaitlikVM vm = new MusaitlikVM
-        {
-            VeterinerId = veteriner.Id,
-            AdSoyad = hesap?.AdSoyad ?? "",
-            Saatler = _veterinerServisi.MusaitlikSaatleriniGetir(veteriner.Id)
-        };
+        MusaitlikVM vm = new MusaitlikVM();
+        MusaitlikSayfasiniDoldur(vm, veteriner);
         return View(vm);
     }
 
@@ -192,22 +198,27 @@ public class VeterinerController : Controller
     [ValidateAntiForgeryToken]
     public IActionResult MusaitlikEkle(int id, MusaitlikVM girdi)
     {
-        if (_veterinerServisi.Getir(id) == null)
+        Veteriner? veteriner = _veterinerServisi.Getir(id);
+        if (veteriner == null)
         {
             return NotFound();
         }
 
-        // Şimdilik yalnızca boş alanları engelliyoruz. Bitişin başlangıçtan sonra olması,
-        // kliniğin açık olduğu saatler içinde kalması ve çakışma kontrolü doğrulama
-        // kuralları eklenirken gelecek.
-        if (girdi.Gun == null || girdi.Baslangic == null || girdi.Bitis == null)
+        MusaitlikKurallariniKontrolEt(id, girdi);
+
+        // ModelState geçerliyse üç alan da doludur ([Required]). null kontrollerini yine de
+        // yazıyoruz çünkü derleyici [Required]'ı bilmez; bu kontrolleri görünce aşağıdaki
+        // .Value satırları için "null olabilir" uyarısı vermez.
+        if (!ModelState.IsValid || girdi.Gun == null || girdi.Baslangic == null || girdi.Bitis == null)
         {
-            TempData["Hata"] = "Gün, başlangıç ve bitiş saatinin hepsini seçin.";
-            return RedirectToAction(nameof(Musaitlik), new { id = id });
+            // Form hatalarla tekrar çizilecek. Liste ve ad formdan gelmediği için
+            // yeniden dolduruyoruz (Ekle/Duzenle'deki SecenekleriDoldur gibi).
+            // Bu action'ın kendi view'ı yok; Musaitlik sayfasını adıyla istiyoruz.
+            MusaitlikSayfasiniDoldur(girdi, veteriner);
+            return View(nameof(Musaitlik), girdi);
         }
 
         // .Value : nullable bir değişkenin içindeki asıl değeri verir.
-        // Yukarıda null olmadıklarını kontrol ettiğimiz için burada güvenle kullanabiliriz.
         MusaitlikSaati saat = new MusaitlikSaati
         {
             VeterinerId = id,   // Hangi veterinere ekleneceği formdan değil adresten gelir.
@@ -239,6 +250,79 @@ public class VeterinerController : Controller
 
     // ---------------- YARDIMCI METOTLAR ----------------
     // private: action değiller, adresleri yok; yalnızca bu controller içinden çağrılırlar.
+
+    // Ekle ve Duzenle'nin ortak kuralları. Hata bulursa ModelState'e ekler;
+    // action ardından ModelState.IsValid'e bakıp formu hatalarla geri gösterir.
+    private void KurallariKontrolEt(VeterinerFormVM girdi, int haricVeterinerId)
+    {
+        // E-posta ileride giriş için kullanılacak; iki hesabın aynı e-postası olamaz.
+        // Email boş gelirse null olabilir; o durumu [Required] zaten yakalıyor.
+        if (girdi.Email != null && _veterinerServisi.EmailKullanimdaMi(girdi.Email, haricVeterinerId))
+        {
+            ModelState.AddModelError(nameof(VeterinerFormVM.Email), "Bu e-posta adresi başka bir hesapta kullanılıyor.");
+        }
+
+        // Hiç hizmet vermeyen veteriner için randevu alınamaz. Hiçbir kutu
+        // işaretlenmezse liste null değil boş geldiği için [Required] işe yaramaz;
+        // Count ile biz bakıyoruz.
+        if (girdi.HizmetIdleri.Count == 0)
+        {
+            ModelState.AddModelError(nameof(VeterinerFormVM.HizmetIdleri), "En az bir hizmet seçin.");
+        }
+    }
+
+    // Müsaitlik sayfasında formdan gelmeyen kısımlar: veterinerin adı ve mevcut saatleri.
+    private void MusaitlikSayfasiniDoldur(MusaitlikVM vm, Veteriner veteriner)
+    {
+        Kullanici? hesap = _veterinerServisi.KullaniciGetir(veteriner.KullaniciId);
+        vm.VeterinerId = veteriner.Id;
+        vm.AdSoyad = hesap?.AdSoyad ?? "";
+        vm.Saatler = _veterinerServisi.MusaitlikSaatleriniGetir(veteriner.Id);
+    }
+
+    // Yeni çalışma saatinin kayıtlara bakmayı gerektiren kuralları:
+    // kliniğin saatleri içinde mi, veterinerin aynı gündeki başka bir aralığıyla çakışıyor mu?
+    private void MusaitlikKurallariniKontrolEt(int veterinerId, MusaitlikVM girdi)
+    {
+        // Basit kurallardan biri bile tutmadıysa (boş alan, bitiş başlangıçtan önce)
+        // bunlara bakmanın anlamı yok; önce o hatalar düzeltilmeli.
+        if (!ModelState.IsValid || girdi.Gun == null || girdi.Baslangic == null || girdi.Bitis == null)
+        {
+            return;
+        }
+
+        DayOfWeek gun = girdi.Gun.Value;
+        TimeOnly baslangic = girdi.Baslangic.Value;
+        TimeOnly bitis = girdi.Bitis.Value;
+        string gunAdi = CultureInfo.CurrentCulture.DateTimeFormat.GetDayName(gun);
+
+        // 1) Klinik o gün açık mı, aralık açılış ile kapanış arasında mı?
+        KlinikCalismaSaati? klinik = _klinikServisi.CalismaSaatleriniGetir()
+            .FirstOrDefault(k => k.Gun == gun);
+        if (klinik == null || klinik.KapaliMi)
+        {
+            ModelState.AddModelError(nameof(MusaitlikVM.Gun), $"Klinik {gunAdi} günü kapalı.");
+            return;
+        }
+        if (baslangic < klinik.Acilis || bitis > klinik.Kapanis)
+        {
+            // string.Empty: hata tek bir alana ait değil, formun üstündeki özette görünür.
+            ModelState.AddModelError(string.Empty,
+                $"Klinik {gunAdi} günü {klinik.Acilis.ToString("HH:mm")} - {klinik.Kapanis.ToString("HH:mm")} arası açık; saatler bu aralıkta olmalı.");
+            return;
+        }
+
+        // 2) Çakışma. İki aralık, biri diğeri bitmeden başlıyorsa çakışır:
+        //    yeni başlangıç < mevcut bitiş  VE  mevcut başlangıç < yeni bitiş
+        // Uç uca eklenen aralıklar (09:00-12:00 ve 12:00-15:00) çakışmış sayılmaz.
+        MusaitlikSaati? cakisan = _veterinerServisi.MusaitlikSaatleriniGetir(veterinerId)
+            .FirstOrDefault(s => s.Gun == gun && baslangic < s.Bitis && s.Baslangic < bitis);
+        if (cakisan != null)
+        {
+            ModelState.AddModelError(string.Empty,
+                $"Bu aralık {gunAdi} günkü {cakisan.Baslangic.ToString("HH:mm")} - {cakisan.Bitis.ToString("HH:mm")} aralığıyla çakışıyor.");
+        }
+    }
 
     // Formdaki checkbox'lar için hizmet ve uzmanlık listelerini doldurur.
     private void SecenekleriDoldur(VeterinerFormVM vm)

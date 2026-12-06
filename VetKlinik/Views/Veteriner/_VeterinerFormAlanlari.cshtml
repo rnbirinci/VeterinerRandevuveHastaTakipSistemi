@@ -37,6 +37,8 @@
                 <label class="form-check-label" for="hizmet-@h.Id">@h.Ad</label>
             </div>
         }
+        @* Bu kuralı controller ekliyor; hata, alan adıyla eklendiği için burada görünür. *@
+        <span asp-validation-for="HizmetIdleri" class="text-danger"></span>
     </div>
 
     <div class="col-sm-6 mb-3">

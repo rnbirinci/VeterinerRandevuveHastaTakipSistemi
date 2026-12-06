@@ -26,6 +26,10 @@ public interface IVeterinerServisi
     // Bulamazsa false döner.
     bool Guncelle(Veteriner veteriner, string adSoyad, string email);
 
+    // Bu e-posta başka bir hesapta (veteriner, üye ya da admin) kullanılıyor mu?
+    // haricVeterinerId: düzenlenen veterinerin kendi hesabı sayılmasın diye (eklemede 0).
+    bool EmailKullanimdaMi(string email, int haricVeterinerId);
+
     // Bu veterinere bağlı randevu var mı? Varsa silinemez.
     bool RandevusuVarMi(int id);
 

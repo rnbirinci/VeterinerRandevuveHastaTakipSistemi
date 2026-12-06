@@ -58,9 +58,14 @@
             <div class="card-header fw-semibold">Yeni çalışma saati</div>
             <div class="card-body">
                 <form asp-action="MusaitlikEkle" asp-route-id="@Model.VeterinerId" method="post">
-                    <div class="row g-3 align-items-end">
+                    @* Tek bir alana ait olmayan hatalar (klinik saatleri dışında, çakışma) burada listelenir. *@
+                    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+                    <div class="row g-3">
                         <div class="col-sm-4">
                             <label asp-for="Gun" class="form-label"></label>
+                            @* Form hatayla geri gelince seçilen gün korunur: option tag helper,
+                               value'su modeldeki Gun ile aynı olan seçeneği kendiliğinden seçili yapar. *@
                             <select asp-for="Gun" class="form-select">
                                 <option value="">Gün seçin</option>
                                 @foreach (DayOfWeek g in gunler)
@@ -68,17 +73,22 @@
                                     <option value="@g">@tarihBicimi.GetDayName(g)</option>
                                 }
                             </select>
+                            <span asp-validation-for="Gun" class="text-danger small"></span>
                         </div>
                         <div class="col-sm-3">
                             <label asp-for="Baslangic" class="form-label"></label>
                             @* type="time" yazmazsak tag helper düz metin kutusu üretir; bununla tarayıcı saat seçici gösterir. *@
                             <input asp-for="Baslangic" type="time" class="form-control" />
+                            <span asp-validation-for="Baslangic" class="text-danger small"></span>
                         </div>
                         <div class="col-sm-3">
                             <label asp-for="Bitis" class="form-label"></label>
                             <input asp-for="Bitis" type="time" class="form-control" />
+                            <span asp-validation-for="Bitis" class="text-danger small"></span>
                         </div>
                         <div class="col-sm-2">
+                            @* Boş etiket: buton, yanındaki kutularla aynı hizada dursun diye. *@
+                            <label class="form-label d-block">&nbsp;</label>
                             <button type="submit" class="btn btn-success w-100">Ekle</button>
                         </div>
                     </div>
@@ -94,3 +104,7 @@
         <vc:calisma-saatleri />
     </div>
 </div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

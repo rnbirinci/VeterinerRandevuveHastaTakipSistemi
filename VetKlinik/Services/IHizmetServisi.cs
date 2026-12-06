@@ -21,6 +21,10 @@ public interface IHizmetServisi
     // Bulamazsa false döner.
     bool Guncelle(Hizmet hizmet);
 
+    // Bu adla başka bir hizmet var mı? Büyük/küçük harf farkına bakmaz.
+    // haricId: düzenlenen hizmetin kendisi sayılmasın diye (eklemede 0).
+    bool AyniAdVarMi(string ad, int haricId);
+
     // Bu hizmete bağlı randevu var mı? Varsa hizmet silinemez
     // (silinseydi o randevular var olmayan bir hizmeti gösterirdi).
     bool RandevusuVarMi(int id);

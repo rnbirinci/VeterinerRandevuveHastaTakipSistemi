@@ -64,6 +64,17 @@ public class BellekVeterinerServisi : IVeterinerServisi
         return true;
     }
 
+    public bool EmailKullanimdaMi(string email, int haricVeterinerId)
+    {
+        // Düzenlenen veterinerin kendi hesabının Id'si; eklemede böyle bir hesap yok.
+        Veteriner? haric = Getir(haricVeterinerId);
+        string? haricKullaniciId = haric?.KullaniciId;
+
+        // E-postada büyük/küçük harf farkı önemsizdir: Ali@ornek.com ile ali@ornek.com aynı adres.
+        return BellekDepo.Kullanicilar.Any(k => k.Id != haricKullaniciId
+            && string.Equals(k.Email, email.Trim(), StringComparison.OrdinalIgnoreCase));
+    }
+
     public bool RandevusuVarMi(int id)
     {
         return BellekDepo.Randevular.Any(r => r.VeterinerId == id);
