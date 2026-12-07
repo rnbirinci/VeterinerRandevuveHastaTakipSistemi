@@ -28,6 +28,26 @@ builder.Services.AddControllersWithViews();
 builder.Services.AddScoped<IHizmetServisi, BellekHizmetServisi>();
 builder.Services.AddScoped<IVeterinerServisi, BellekVeterinerServisi>();
 builder.Services.AddScoped<IKlinikServisi, BellekKlinikServisi>();
+builder.Services.AddScoped<IKullaniciServisi, BellekKullaniciServisi>();
+
+// GEÇİCİ GİRİŞ: kimin giriş yaptığı session'da tutuluyor. Identity eklenince
+// sağ taraf Identity ile çalışan bir sınıfla değişecek.
+builder.Services.AddScoped<IAktifKullanici, SessionAktifKullanici>();
+
+// Controller olmayan sınıfların (SessionAktifKullanici gibi) o anki isteğe,
+// dolayısıyla session'a ulaşabilmesi için.
+builder.Services.AddHttpContextAccessor();
+
+// SESSION
+// Session verisi SUNUCUDA durur; tarayıcıda yalnızca hangi session'ın kime ait
+// olduğunu gösteren bir anahtar çerezi (.AspNetCore.Session) olur. Kullanıcı Id'sini
+// çereze yazsaydık, kullanıcı çerezi değiştirip kendini admin yapabilirdi.
+// AddDistributedMemoryCache: session verisinin duracağı yer, sunucunun belleği.
+builder.Services.AddDistributedMemoryCache();
+builder.Services.AddSession(secenekler =>
+{
+    secenekler.IdleTimeout = TimeSpan.FromMinutes(20);   // 20 dakika istek gelmezse session silinir
+});
 
 var app = builder.Build();
 
@@ -55,6 +75,10 @@ app.UseHttpsRedirection();
 app.UseRouting();
 
 app.UseAuthorization();
+
+// Session'ı okuyan her şey (controller'lar, menü) bu satırdan SONRA çalışmalı.
+// Önce çalışan bir şey session'a dokunursa "Session has not been configured" hatası alınır.
+app.UseSession();
 
 app.MapStaticAssets();
 

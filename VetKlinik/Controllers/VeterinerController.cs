@@ -1,5 +1,6 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
 using VetKlinik.Models;
 using VetKlinik.Services;
 using VetKlinik.ViewModels;
@@ -7,22 +8,35 @@ using VetKlinik.ViewModels;
 namespace VetKlinik.Controllers;
 
 // Veterinerlerin listelenmesi, eklenmesi, düzenlenmesi, silinmesi ve haftalık çalışma saatleri.
-// İleride yalnızca Admin rolü erişebilecek.
+// Yalnızca admin girebilir.
 public class VeterinerController : Controller
 {
     private readonly IVeterinerServisi _veterinerServisi;
     private readonly IHizmetServisi _hizmetServisi;
     private readonly IKlinikServisi _klinikServisi;
+    private readonly IAktifKullanici _aktifKullanici;
 
     // Hizmet adlarını göstermek ve formdaki hizmet seçeneklerini çizmek için hizmet
-    // servisine, müsaitlik saatlerini kliniğin saatleriyle karşılaştırmak için de
-    // klinik servisine ihtiyacımız var; hepsini constructor'dan istiyoruz.
+    // servisine, müsaitlik saatlerini kliniğin saatleriyle karşılaştırmak için klinik
+    // servisine, yetki kontrolü için de aktif kullanıcıya ihtiyacımız var.
     public VeterinerController(IVeterinerServisi veterinerServisi, IHizmetServisi hizmetServisi,
-        IKlinikServisi klinikServisi)
+        IKlinikServisi klinikServisi, IAktifKullanici aktifKullanici)
     {
         _veterinerServisi = veterinerServisi;
         _hizmetServisi = hizmetServisi;
         _klinikServisi = klinikServisi;
+        _aktifKullanici = aktifKullanici;
+    }
+
+    // GEÇİCİ YETKİ KONTROLÜ: her action'dan önce çalışır (açıklaması HizmetController'da).
+    // Identity eklenince bu metot silinip sınıfın üstüne [Authorize(Roles = Roller.Admin)] yazılacak.
+    public override void OnActionExecuting(ActionExecutingContext context)
+    {
+        if (!_aktifKullanici.RolundeMi(Roller.Admin))
+        {
+            TempData["Hata"] = "Bu sayfa için yönetici olarak giriş yapın.";
+            context.Result = RedirectToAction("Index", "Kimlik");
+        }
     }
 
     // GET /Veteriner

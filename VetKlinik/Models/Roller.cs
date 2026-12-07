@@ -14,4 +14,18 @@ public static class Roller
     public const string Admin = "Admin";
     public const string Veteriner = "Veteriner";
     public const string Uye = "Uye";
+
+    // Ekranda gösterilecek Türkçe ad. Kodda "Uye" yazıyoruz, kullanıcı "Üye" görüyor.
+    public static string GorunenAd(string rol)
+    {
+        if (rol == Admin)
+        {
+            return "Yönetici";
+        }
+        if (rol == Veteriner)
+        {
+            return "Veteriner";
+        }
+        return "Üye";
+    }
 }

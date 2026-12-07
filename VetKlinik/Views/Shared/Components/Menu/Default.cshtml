@@ -1,0 +1,44 @@
+@*
+    MenuViewComponent'in view'ı. Model giriş yapan kullanıcı; giriş yapılmamışsa null.
+
+    Linki gizlemek tek başına güvenlik değildir: adresi bilen biri yine yazıp girebilir.
+    Asıl kontrol controller'da yapılıyor; menü yalnızca kullanıcıya gereksiz link göstermiyor.
+*@
+@model Kullanici?
+
+<ul class="navbar-nav me-auto">
+    <li class="nav-item">
+        <a class="nav-link" asp-controller="Home" asp-action="Index">Ana Sayfa</a>
+    </li>
+
+    @if (Model?.Rol == Roller.Admin)
+    {
+        <li class="nav-item">
+            <a class="nav-link" asp-controller="Hizmet" asp-action="Index">Hizmetler</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" asp-controller="Veteriner" asp-action="Index">Veterinerler</a>
+        </li>
+    }
+    @* Üyeler için Hayvanlarım ve Randevularım, veterinerler için Randevularım
+       sayfaları yazıldıkça buraya eklenecek. *@
+</ul>
+
+<div class="navbar-nav align-items-sm-center">
+    @if (Model == null)
+    {
+        <a class="nav-link" asp-controller="Kimlik" asp-action="Index">Giriş yap</a>
+    }
+    else
+    {
+        @* Ada tıklayınca giriş sayfası açılır; başka bir kullanıcıya geçmek kolay olsun. *@
+        <a class="nav-link" asp-controller="Kimlik" asp-action="Index">
+            @Model.AdSoyad
+            <span class="badge text-bg-light ms-1">@Roller.GorunenAd(Model.Rol)</span>
+        </a>
+        @* Çıkış da durumu değiştirdiği için link değil, POST form. *@
+        <form asp-controller="Kimlik" asp-action="Cikis" method="post" class="ms-sm-2">
+            <button type="submit" class="btn btn-sm btn-outline-light">Çıkış</button>
+        </form>
+    }
+</div>

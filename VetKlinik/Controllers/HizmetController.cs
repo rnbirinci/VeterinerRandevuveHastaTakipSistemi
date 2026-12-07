@@ -1,19 +1,36 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
 using VetKlinik.Models;
 using VetKlinik.Services;
 using VetKlinik.ViewModels;
 
 namespace VetKlinik.Controllers;
 
-// Hizmetlerin listelenmesi, eklenmesi, düzenlenmesi ve silinmesi.
-// İleride yalnızca Admin rolü erişebilecek.
+// Hizmetlerin listelenmesi, eklenmesi, düzenlenmesi ve silinmesi. Yalnızca admin girebilir.
 public class HizmetController : Controller
 {
     private readonly IHizmetServisi _hizmetServisi;
+    private readonly IAktifKullanici _aktifKullanici;
 
-    public HizmetController(IHizmetServisi hizmetServisi)
+    public HizmetController(IHizmetServisi hizmetServisi, IAktifKullanici aktifKullanici)
     {
         _hizmetServisi = hizmetServisi;
+        _aktifKullanici = aktifKullanici;
+    }
+
+    // GEÇİCİ YETKİ KONTROLÜ
+    // OnActionExecuting, Controller sınıfından gelen bir metot: bu controller'daki
+    // HER action'dan önce kendiliğinden çalışır. Kontrolü her action'a ayrı ayrı
+    // yazmak yerine bir kez burada yazıyoruz.
+    // context.Result'a bir sonuç verirsek action hiç çalışmaz, o sonuç döner.
+    // Identity eklenince bu metot silinip sınıfın üstüne [Authorize(Roles = Roller.Admin)] yazılacak.
+    public override void OnActionExecuting(ActionExecutingContext context)
+    {
+        if (!_aktifKullanici.RolundeMi(Roller.Admin))
+        {
+            TempData["Hata"] = "Bu sayfa için yönetici olarak giriş yapın.";
+            context.Result = RedirectToAction("Index", "Kimlik");
+        }
     }
 
     // GET /Hizmet

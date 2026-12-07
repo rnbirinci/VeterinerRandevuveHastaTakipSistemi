@@ -1,6 +1,7 @@
 ﻿@*
     LAYOUT: bütün sayfaların DEĞİŞMEYEN kısmı; menü, başlık, footer.
-    Menü tek bir dosyada durur; yeni bir sayfa eklenince link yalnızca buraya yazılır.
+    Menü linkleri Views/Shared/Components/Menu/Default.cshtml dosyasında; yeni bir sayfa
+    eklenince link oraya yazılır.
     Bu dosyayı _ViewStart.cshtml her view'a otomatik atar.
 *@
 <!DOCTYPE html>
@@ -27,18 +28,9 @@
                 </button>
 
                 <div class="collapse navbar-collapse" id="anaMenu">
-                    <ul class="navbar-nav me-auto">
-                        <li class="nav-item">
-                            <a class="nav-link" asp-controller="Home" asp-action="Index">Ana Sayfa</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" asp-controller="Hizmet" asp-action="Index">Hizmetler</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" asp-controller="Veteriner" asp-action="Index">Veterinerler</a>
-                        </li>
-                        @* Hayvanlarım, Randevularım... sayfaları yazıldıkça buraya eklenecek. *@
-                    </ul>
+                    @* Linkler giriş yapan kullanıcının rolüne göre değiştiği için menüyü
+                       View Component çiziyor; kimin giriş yaptığını kendisi öğreniyor. *@
+                    <vc:menu />
                 </div>
             </div>
         </nav>
