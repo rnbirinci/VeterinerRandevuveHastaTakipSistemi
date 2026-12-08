@@ -7,5 +7,5 @@ namespace VetKlinik.Services;
 public interface IKlinikServisi
 {
     // Yedi günün çalışma saatleri, Pazartesi'den Pazar'a sıralı.
-    List<KlinikCalismaSaati> CalismaSaatleriniGetir();
+    Task<List<KlinikCalismaSaati>> CalismaSaatleriniGetir();
 }

@@ -8,4 +8,7 @@ public class UzmanlikAlani
 {
     public int Id { get; set; }
     public string Ad { get; set; } = "";
+
+    // Çoka-çok ilişkinin öbür tarafı: bu alanda uzman olan veterinerler.
+    public List<Veteriner> Veterinerler { get; set; } = [];
 }

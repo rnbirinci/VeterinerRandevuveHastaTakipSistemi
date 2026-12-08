@@ -16,9 +16,9 @@ public class VeterinerController : Controller
     private readonly IKlinikServisi _klinikServisi;
     private readonly IAktifKullanici _aktifKullanici;
 
-    // Hizmet adlarını göstermek ve formdaki hizmet seçeneklerini çizmek için hizmet
-    // servisine, müsaitlik saatlerini kliniğin saatleriyle karşılaştırmak için klinik
-    // servisine, yetki kontrolü için de aktif kullanıcıya ihtiyacımız var.
+    // Formdaki hizmet seçeneklerini çizmek için hizmet servisine, müsaitlik saatlerini
+    // kliniğin saatleriyle karşılaştırmak için klinik servisine, yetki kontrolü için de
+    // aktif kullanıcıya ihtiyacımız var.
     public VeterinerController(IVeterinerServisi veterinerServisi, IHizmetServisi hizmetServisi,
         IKlinikServisi klinikServisi, IAktifKullanici aktifKullanici)
     {
@@ -30,20 +30,26 @@ public class VeterinerController : Controller
 
     // GEÇİCİ YETKİ KONTROLÜ: her action'dan önce çalışır (açıklaması HizmetController'da).
     // Identity eklenince bu metot silinip sınıfın üstüne [Authorize(Roles = Roller.Admin)] yazılacak.
-    public override void OnActionExecuting(ActionExecutingContext context)
+    public override async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {
-        if (!_aktifKullanici.RolundeMi(Roller.Admin))
+        if (!await _aktifKullanici.RolundeMi(Roller.Admin))
         {
             TempData["Hata"] = "Bu sayfa için yönetici olarak giriş yapın.";
             context.Result = RedirectToAction("Index", "Kimlik");
+            return;
         }
+        await next();
     }
 
     // GET /Veteriner
-    public IActionResult Index()
+    public async Task<IActionResult> Index()
     {
+        // Servis veterinerleri hesapları, hizmetleri ve uzmanlıklarıyla birlikte getiriyor
+        // (Include). Döngüde veritabanına hiç gidilmiyor; her şey zaten bellekte.
+        List<Veteriner> veterinerler = await _veterinerServisi.TumunuGetir();
+
         List<VeterinerSatirVM> satirlar = new List<VeterinerSatirVM>();
-        foreach (Veteriner veteriner in _veterinerServisi.TumunuGetir())
+        foreach (Veteriner veteriner in veterinerler)
         {
             satirlar.Add(SatirOlustur(veteriner));
         }
@@ -54,36 +60,32 @@ public class VeterinerController : Controller
 
     // GET /Veteriner/Ekle
     [HttpGet]
-    public IActionResult Ekle()
+    public async Task<IActionResult> Ekle()
     {
         VeterinerFormVM vm = new VeterinerFormVM();
-        SecenekleriDoldur(vm);
+        await SecenekleriDoldur(vm);
         return View(vm);
     }
 
     // POST /Veteriner/Ekle
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult Ekle(VeterinerFormVM girdi)
+    public async Task<IActionResult> Ekle(VeterinerFormVM girdi)
     {
         // Attribute'lerin yazamayacağı kurallar (kayıtlara bakmak gerekiyor).
         // Eklemede hariç tutulacak veteriner yok, o yüzden 0.
-        KurallariKontrolEt(girdi, 0);
+        await KurallariKontrolEt(girdi, 0);
 
         if (!ModelState.IsValid)
         {
             // Seçenek listeleri formdan gelmez; form tekrar çizilecekse yeniden doldurulmalı.
-            SecenekleriDoldur(girdi);
+            await SecenekleriDoldur(girdi);
             return View(girdi);
         }
 
-        Veteriner veteriner = new Veteriner
-        {
-            HizmetIdleri = girdi.HizmetIdleri,
-            UzmanlikAlaniIdleri = girdi.UzmanlikAlaniIdleri
-        };
         // Servis önce giriş hesabını, sonra veteriner kaydını oluşturur.
-        _veterinerServisi.Ekle(veteriner, girdi.AdSoyad.Trim(), girdi.Email.Trim());
+        await _veterinerServisi.Ekle(girdi.AdSoyad.Trim(), girdi.Email.Trim(),
+            girdi.HizmetIdleri, girdi.UzmanlikAlaniIdleri);
 
         TempData["Mesaj"] = $"\"{girdi.AdSoyad}\" eklendi.";
         return RedirectToAction(nameof(Index));
@@ -93,48 +95,43 @@ public class VeterinerController : Controller
 
     // GET /Veteriner/Duzenle/2
     [HttpGet]
-    public IActionResult Duzenle(int id)
+    public async Task<IActionResult> Duzenle(int id)
     {
-        Veteriner? veteriner = _veterinerServisi.Getir(id);
+        Veteriner? veteriner = await _veterinerServisi.Getir(id);
         if (veteriner == null)
         {
             return NotFound();
         }
 
-        Kullanici? hesap = _veterinerServisi.KullaniciGetir(veteriner.KullaniciId);
+        // Formdaki checkbox'lar Id listesiyle çalışıyor; veterinerin hizmet nesnelerinden
+        // yalnızca Id'lerini alıyoruz (Select).
         VeterinerFormVM vm = new VeterinerFormVM
         {
             Id = veteriner.Id,
-            AdSoyad = hesap?.AdSoyad ?? "",   // ?. : hesap null ise hata vermeden null döner; ?? de onu "" yapar
-            Email = hesap?.Email ?? "",
-            HizmetIdleri = veteriner.HizmetIdleri,
-            UzmanlikAlaniIdleri = veteriner.UzmanlikAlaniIdleri
+            AdSoyad = veteriner.Kullanici?.AdSoyad ?? "",   // ?. : Kullanici null ise hata vermeden null döner; ?? de onu "" yapar
+            Email = veteriner.Kullanici?.Email ?? "",
+            HizmetIdleri = veteriner.Hizmetler.Select(h => h.Id).ToList(),
+            UzmanlikAlaniIdleri = veteriner.UzmanlikAlanlari.Select(u => u.Id).ToList()
         };
-        SecenekleriDoldur(vm);
+        await SecenekleriDoldur(vm);
         return View(vm);
     }
 
     // POST /Veteriner/Duzenle/2
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult Duzenle(int id, VeterinerFormVM girdi)
+    public async Task<IActionResult> Duzenle(int id, VeterinerFormVM girdi)
     {
-        KurallariKontrolEt(girdi, id);
+        await KurallariKontrolEt(girdi, id);
 
         if (!ModelState.IsValid)
         {
-            SecenekleriDoldur(girdi);
+            await SecenekleriDoldur(girdi);
             return View(girdi);
         }
 
-        Veteriner veteriner = new Veteriner
-        {
-            Id = id,
-            HizmetIdleri = girdi.HizmetIdleri,
-            UzmanlikAlaniIdleri = girdi.UzmanlikAlaniIdleri
-        };
-
-        bool guncellendi = _veterinerServisi.Guncelle(veteriner, girdi.AdSoyad.Trim(), girdi.Email.Trim());
+        bool guncellendi = await _veterinerServisi.Guncelle(id, girdi.AdSoyad.Trim(), girdi.Email.Trim(),
+            girdi.HizmetIdleri, girdi.UzmanlikAlaniIdleri);
         if (!guncellendi)
         {
             return NotFound();
@@ -148,15 +145,15 @@ public class VeterinerController : Controller
 
     // GET /Veteriner/Sil/2
     [HttpGet]
-    public IActionResult Sil(int id)
+    public async Task<IActionResult> Sil(int id)
     {
-        Veteriner? veteriner = _veterinerServisi.Getir(id);
+        Veteriner? veteriner = await _veterinerServisi.Getir(id);
         if (veteriner == null)
         {
             return NotFound();
         }
 
-        ViewData["RandevusuVar"] = _veterinerServisi.RandevusuVarMi(id);
+        ViewData["RandevusuVar"] = await _veterinerServisi.RandevusuVarMi(id);
         return View(SatirOlustur(veteriner));
     }
 
@@ -164,9 +161,9 @@ public class VeterinerController : Controller
     [HttpPost]
     [ActionName("Sil")]
     [ValidateAntiForgeryToken]
-    public IActionResult SilOnay(int id)
+    public async Task<IActionResult> SilOnay(int id)
     {
-        Veteriner? veteriner = _veterinerServisi.Getir(id);
+        Veteriner? veteriner = await _veterinerServisi.Getir(id);
         if (veteriner == null)
         {
             return NotFound();
@@ -174,16 +171,15 @@ public class VeterinerController : Controller
 
         // Mesajda göstermek için adı ŞİMDİ alıyoruz: Sil metodu giriş hesabını da
         // sildiği için silme işleminden sonra ad artık bulunamaz.
-        Kullanici? hesap = _veterinerServisi.KullaniciGetir(veteriner.KullaniciId);
-        string adSoyad = hesap?.AdSoyad ?? "";   // hesap bulunamazsa boş metin
+        string adSoyad = veteriner.Kullanici?.AdSoyad ?? "";   // hesap bulunamazsa boş metin
 
-        if (_veterinerServisi.RandevusuVarMi(id))
+        if (await _veterinerServisi.RandevusuVarMi(id))
         {
             TempData["Hata"] = $"\"{adSoyad}\" silinemez; bu veterinere ait randevular var.";
             return RedirectToAction(nameof(Index));
         }
 
-        _veterinerServisi.Sil(id);
+        await _veterinerServisi.Sil(id);
         TempData["Mesaj"] = $"\"{adSoyad}\" silindi.";
         return RedirectToAction(nameof(Index));
     }
@@ -194,31 +190,31 @@ public class VeterinerController : Controller
     // Liste ve ekleme formu aynı sayfada. Ekleme ve silme kendi POST action'larına
     // gider, işini yapar ve PRG ile yine bu sayfaya döner.
     [HttpGet]
-    public IActionResult Musaitlik(int id)
+    public async Task<IActionResult> Musaitlik(int id)
     {
-        Veteriner? veteriner = _veterinerServisi.Getir(id);
+        Veteriner? veteriner = await _veterinerServisi.Getir(id);
         if (veteriner == null)
         {
             return NotFound();
         }
 
         MusaitlikVM vm = new MusaitlikVM();
-        MusaitlikSayfasiniDoldur(vm, veteriner);
+        await MusaitlikSayfasiniDoldur(vm, veteriner);
         return View(vm);
     }
 
     // POST /Veteriner/MusaitlikEkle/2
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult MusaitlikEkle(int id, MusaitlikVM girdi)
+    public async Task<IActionResult> MusaitlikEkle(int id, MusaitlikVM girdi)
     {
-        Veteriner? veteriner = _veterinerServisi.Getir(id);
+        Veteriner? veteriner = await _veterinerServisi.Getir(id);
         if (veteriner == null)
         {
             return NotFound();
         }
 
-        MusaitlikKurallariniKontrolEt(id, girdi);
+        await MusaitlikKurallariniKontrolEt(id, girdi);
 
         // ModelState geçerliyse üç alan da doludur ([Required]). null kontrollerini yine de
         // yazıyoruz çünkü derleyici [Required]'ı bilmez; bu kontrolleri görünce aşağıdaki
@@ -228,7 +224,7 @@ public class VeterinerController : Controller
             // Form hatalarla tekrar çizilecek. Liste ve ad formdan gelmediği için
             // yeniden dolduruyoruz (Ekle/Duzenle'deki SecenekleriDoldur gibi).
             // Bu action'ın kendi view'ı yok; Musaitlik sayfasını adıyla istiyoruz.
-            MusaitlikSayfasiniDoldur(girdi, veteriner);
+            await MusaitlikSayfasiniDoldur(girdi, veteriner);
             return View(nameof(Musaitlik), girdi);
         }
 
@@ -240,7 +236,7 @@ public class VeterinerController : Controller
             Baslangic = girdi.Baslangic.Value,
             Bitis = girdi.Bitis.Value
         };
-        _veterinerServisi.MusaitlikEkle(saat);
+        await _veterinerServisi.MusaitlikEkle(saat);
 
         TempData["Mesaj"] = "Çalışma saati eklendi.";
         return RedirectToAction(nameof(Musaitlik), new { id = id });
@@ -250,9 +246,9 @@ public class VeterinerController : Controller
     // Silme bir veri değişikliği olduğu için GET link değil, POST form ile yapılır.
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult MusaitlikSil(int id, int saatId)
+    public async Task<IActionResult> MusaitlikSil(int id, int saatId)
     {
-        bool silindi = _veterinerServisi.MusaitlikSil(id, saatId);
+        bool silindi = await _veterinerServisi.MusaitlikSil(id, saatId);
         if (!silindi)
         {
             return NotFound();
@@ -264,14 +260,15 @@ public class VeterinerController : Controller
 
     // ---------------- YARDIMCI METOTLAR ----------------
     // private: action değiller, adresleri yok; yalnızca bu controller içinden çağrılırlar.
+    // Veritabanına gidenler async (dönüş tipi Task), gitmeyen SatirOlustur normal metot.
 
     // Ekle ve Duzenle'nin ortak kuralları. Hata bulursa ModelState'e ekler;
     // action ardından ModelState.IsValid'e bakıp formu hatalarla geri gösterir.
-    private void KurallariKontrolEt(VeterinerFormVM girdi, int haricVeterinerId)
+    private async Task KurallariKontrolEt(VeterinerFormVM girdi, int haricVeterinerId)
     {
         // E-posta ileride giriş için kullanılacak; iki hesabın aynı e-postası olamaz.
         // Email boş gelirse null olabilir; o durumu [Required] zaten yakalıyor.
-        if (girdi.Email != null && _veterinerServisi.EmailKullanimdaMi(girdi.Email, haricVeterinerId))
+        if (girdi.Email != null && await _veterinerServisi.EmailKullanimdaMi(girdi.Email, haricVeterinerId))
         {
             ModelState.AddModelError(nameof(VeterinerFormVM.Email), "Bu e-posta adresi başka bir hesapta kullanılıyor.");
         }
@@ -286,17 +283,16 @@ public class VeterinerController : Controller
     }
 
     // Müsaitlik sayfasında formdan gelmeyen kısımlar: veterinerin adı ve mevcut saatleri.
-    private void MusaitlikSayfasiniDoldur(MusaitlikVM vm, Veteriner veteriner)
+    private async Task MusaitlikSayfasiniDoldur(MusaitlikVM vm, Veteriner veteriner)
     {
-        Kullanici? hesap = _veterinerServisi.KullaniciGetir(veteriner.KullaniciId);
         vm.VeterinerId = veteriner.Id;
-        vm.AdSoyad = hesap?.AdSoyad ?? "";
-        vm.Saatler = _veterinerServisi.MusaitlikSaatleriniGetir(veteriner.Id);
+        vm.AdSoyad = veteriner.Kullanici?.AdSoyad ?? "";
+        vm.Saatler = await _veterinerServisi.MusaitlikSaatleriniGetir(veteriner.Id);
     }
 
     // Yeni çalışma saatinin kayıtlara bakmayı gerektiren kuralları:
     // kliniğin saatleri içinde mi, veterinerin aynı gündeki başka bir aralığıyla çakışıyor mu?
-    private void MusaitlikKurallariniKontrolEt(int veterinerId, MusaitlikVM girdi)
+    private async Task MusaitlikKurallariniKontrolEt(int veterinerId, MusaitlikVM girdi)
     {
         // Basit kurallardan biri bile tutmadıysa (boş alan, bitiş başlangıçtan önce)
         // bunlara bakmanın anlamı yok; önce o hatalar düzeltilmeli.
@@ -311,8 +307,8 @@ public class VeterinerController : Controller
         string gunAdi = CultureInfo.CurrentCulture.DateTimeFormat.GetDayName(gun);
 
         // 1) Klinik o gün açık mı, aralık açılış ile kapanış arasında mı?
-        KlinikCalismaSaati? klinik = _klinikServisi.CalismaSaatleriniGetir()
-            .FirstOrDefault(k => k.Gun == gun);
+        List<KlinikCalismaSaati> klinikSaatleri = await _klinikServisi.CalismaSaatleriniGetir();
+        KlinikCalismaSaati? klinik = klinikSaatleri.FirstOrDefault(k => k.Gun == gun);
         if (klinik == null || klinik.KapaliMi)
         {
             ModelState.AddModelError(nameof(MusaitlikVM.Gun), $"Klinik {gunAdi} günü kapalı.");
@@ -329,7 +325,8 @@ public class VeterinerController : Controller
         // 2) Çakışma. İki aralık, biri diğeri bitmeden başlıyorsa çakışır:
         //    yeni başlangıç < mevcut bitiş  VE  mevcut başlangıç < yeni bitiş
         // Uç uca eklenen aralıklar (09:00-12:00 ve 12:00-15:00) çakışmış sayılmaz.
-        MusaitlikSaati? cakisan = _veterinerServisi.MusaitlikSaatleriniGetir(veterinerId)
+        List<MusaitlikSaati> mevcutSaatler = await _veterinerServisi.MusaitlikSaatleriniGetir(veterinerId);
+        MusaitlikSaati? cakisan = mevcutSaatler
             .FirstOrDefault(s => s.Gun == gun && baslangic < s.Bitis && s.Baslangic < bitis);
         if (cakisan != null)
         {
@@ -339,35 +336,29 @@ public class VeterinerController : Controller
     }
 
     // Formdaki checkbox'lar için hizmet ve uzmanlık listelerini doldurur.
-    private void SecenekleriDoldur(VeterinerFormVM vm)
+    private async Task SecenekleriDoldur(VeterinerFormVM vm)
     {
-        vm.TumHizmetler = _hizmetServisi.TumunuGetir();
-        vm.TumUzmanliklar = _veterinerServisi.UzmanlikAlanlariniGetir();
+        vm.TumHizmetler = await _hizmetServisi.TumunuGetir();
+        vm.TumUzmanliklar = await _veterinerServisi.UzmanlikAlanlariniGetir();
     }
 
     // Bir veterinerin adını, e-postasını, hizmet ve uzmanlık ADLARINI tek bir satırda toplar.
+    // Veteriner, Include'larla geldiği için navigation'lar dolu; burada veritabanına gidilmiyor.
     private VeterinerSatirVM SatirOlustur(Veteriner veteriner)
     {
-        Kullanici? hesap = _veterinerServisi.KullaniciGetir(veteriner.KullaniciId);
-
-        // Id listesindeki her Id'yi, tam listedeki karşılığının adıyla değiştiriyoruz.
-        List<string> hizmetAdlari = _hizmetServisi.TumunuGetir()
-            .Where(h => veteriner.HizmetIdleri.Contains(h.Id))
-            .Select(h => h.Ad)
-            .ToList();
-
-        List<string> uzmanlikAdlari = _veterinerServisi.UzmanlikAlanlariniGetir()
-            .Where(u => veteriner.UzmanlikAlaniIdleri.Contains(u.Id))
-            .Select(u => u.Ad)
-            .ToList();
-
         return new VeterinerSatirVM
         {
             Id = veteriner.Id,
-            AdSoyad = hesap?.AdSoyad ?? "",
-            Email = hesap?.Email ?? "",
-            Hizmetler = hizmetAdlari,
-            Uzmanliklar = uzmanlikAdlari
+            AdSoyad = veteriner.Kullanici?.AdSoyad ?? "",
+            Email = veteriner.Kullanici?.Email ?? "",
+            Hizmetler = veteriner.Hizmetler
+                .OrderBy(h => h.Ad, StringComparer.CurrentCulture)
+                .Select(h => h.Ad)
+                .ToList(),
+            Uzmanliklar = veteriner.UzmanlikAlanlari
+                .OrderBy(u => u.Ad, StringComparer.CurrentCulture)
+                .Select(u => u.Ad)
+                .ToList()
         };
     }
 }

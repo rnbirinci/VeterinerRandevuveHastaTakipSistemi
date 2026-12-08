@@ -6,4 +6,23 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
 
+  <!--
+    EF Core paketleri. Sürüm 10.0.x olmalı: sürüm verilmeden kurulan paket EF Core 11 olur
+    ve .NET 10 projesine kurulmaz.
+      Sqlite : EF Core'un SQLite ile konuşan parçası (çekirdek EF Core'u da getirir)
+      Design : migration kodunun üretilebilmesi için
+      Tools  : Package Manager Console komutları (Add-Migration, Update-Database)
+  -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.15" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.15">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+  </ItemGroup>
+
 </Project>

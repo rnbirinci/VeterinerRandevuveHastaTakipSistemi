@@ -11,6 +11,10 @@ public class EvcilHayvan
     // görememelidir" kuralı, SahipId'yi aktif kullanıcıyla karşılaştırarak uygulanır.
     public string SahipId { get; set; } = "";
 
+    // Navigation: sahibin kendisi. Sınıfın adı Kullanici olsa da navigation'ın adı Sahip;
+    // EF Core foreign key'i "navigation adı + Id" kalıbından (SahipId) buluyor.
+    public Kullanici? Sahip { get; set; }
+
     public string Ad { get; set; } = "";
     public HayvanTuru Tur { get; set; }
     public string? Irk { get; set; }
@@ -20,6 +24,7 @@ public class EvcilHayvan
 
     public decimal Kilo { get; set; }
 
-    // İsteğe bağlı fotoğraf; wwwroot altındaki dosyanın yolu (ör. /uploads/pamuk.jpg).
-    public string? FotografYolu { get; set; }
+    // Bire-çok: hayvanın aşı kayıtları ve randevuları.
+    public List<AsiKaydi> AsiKayitlari { get; set; } = [];
+    public List<Randevu> Randevular { get; set; } = [];
 }

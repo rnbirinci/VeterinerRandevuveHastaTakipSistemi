@@ -3,7 +3,7 @@ namespace VetKlinik.ViewModels;
 // Veteriner listesindeki bir satır.
 //
 // Veteriner sınıfında adı ve e-postası yok (onlar Kullanici'da), hizmetler de
-// yalnızca Id olarak duruyor. Ekranda okunur bilgi göstermek için bu parçaları
+// nesne listesi olarak duruyor. Ekranda okunur bilgi göstermek için bu parçaları
 // controller birleştirir ve view'a hazır verir. View'ın işi göstermek; veriyi
 // farklı yerlerden toplamak controller'ın işi.
 public class VeterinerSatirVM

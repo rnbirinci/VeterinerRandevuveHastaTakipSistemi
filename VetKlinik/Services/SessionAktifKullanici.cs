@@ -6,7 +6,7 @@ namespace VetKlinik.Services;
 // bu sınıf ve KimlikController silinecek, yerine Identity'yi kullanan bir sınıf gelecek.
 //
 // Giriş yapınca session'a yalnızca kullanıcının Id'si yazılır. Ad ve rol her
-// istekte bu Id ile kullanıcı listesinden okunur; böylece kullanıcı silinirse
+// istekte bu Id ile veritabanından okunur; böylece kullanıcı silinirse
 // ya da adı değişirse session'da eski bilgi kalmaz.
 public class SessionAktifKullanici : IAktifKullanici
 {
@@ -26,19 +26,19 @@ public class SessionAktifKullanici : IAktifKullanici
         _kullaniciServisi = kullaniciServisi;
     }
 
-    public Kullanici? Getir()
+    public async Task<Kullanici?> Getir()
     {
         string? kullaniciId = _httpContextAccessor.HttpContext?.Session.GetString(SessionAnahtari);
         if (kullaniciId == null)
         {
             return null;   // session'da Id yok: giriş yapılmamış
         }
-        return _kullaniciServisi.Getir(kullaniciId);
+        return await _kullaniciServisi.Getir(kullaniciId);
     }
 
-    public bool RolundeMi(string rol)
+    public async Task<bool> RolundeMi(string rol)
     {
-        Kullanici? kullanici = Getir();
+        Kullanici? kullanici = await Getir();
         return kullanici != null && kullanici.Rol == rol;
     }
 }

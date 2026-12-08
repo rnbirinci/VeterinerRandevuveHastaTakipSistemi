@@ -7,8 +7,8 @@ namespace VetKlinik.Services;
 public interface IKullaniciServisi
 {
     // Önce role (Admin, Veteriner, Üye), sonra ada göre sıralı.
-    List<Kullanici> TumunuGetir();
+    Task<List<Kullanici>> TumunuGetir();
 
     // Bulamazsa null döner.
-    Kullanici? Getir(string id);
+    Task<Kullanici?> Getir(string id);
 }

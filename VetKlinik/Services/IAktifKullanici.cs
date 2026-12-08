@@ -8,11 +8,13 @@ namespace VetKlinik.Services;
 // kendileri okumaz, bu arayüze sorar. Şimdilik arkasında session'la çalışan geçici
 // bir sınıf var (SessionAktifKullanici). Identity eklenince yalnızca o sınıf
 // değişecek; bu arayüzü kullanan kodlara dokunmamız gerekmeyecek.
+//
+// Kullanıcının adı ve rolü veritabanından okunduğu için iki metot da async.
 public interface IAktifKullanici
 {
     // Giriş yapan kullanıcı; giriş yapılmamışsa null.
-    Kullanici? Getir();
+    Task<Kullanici?> Getir();
 
     // Giriş yapan kullanıcı bu rolde mi? Giriş yapılmamışsa false.
-    bool RolundeMi(string rol);
+    Task<bool> RolundeMi(string rol);
 }

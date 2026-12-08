@@ -1,5 +1,7 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Localization;
+using Microsoft.EntityFrameworkCore;
+using VetKlinik.Data;
 using VetKlinik.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -7,28 +9,33 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 builder.Services.AddControllersWithViews();
 
+// VERİTABANI (EF Core + SQLite)
+// DbContext'i DI'ya kaydediyoruz: bir servis constructor'ında VetKlinikContext
+// istediğinde nesneyi DI üretir. AddDbContext onu Scoped kaydeder: her HTTP isteğine bir context.
+// UseSqlite: hangi veritabanıyla konuşulacağı. Bağlantı dizesi appsettings.json'daki
+// ConnectionStrings:VetKlinik'ten okunuyor; veritabanı proje klasöründeki vetklinik.db dosyası.
+builder.Services.AddDbContext<VetKlinikContext>(secenekler =>
+    secenekler.UseSqlite(builder.Configuration.GetConnectionString("VetKlinik")));
+
 // SERVİSLER (Dependency Injection)
-// "Biri IHizmetServisi isterse ona BellekHizmetServisi ver."
-// Veritabanına geçince yalnızca sağ taraf değişecek (BellekHizmetServisi → EF Core'lu sınıf).
+// "Biri IHizmetServisi isterse ona HizmetServisi ver."
 //
-// Neden AddScoped? Veri şimdilik statik listelerde durduğu için üçü de
-// (Singleton / Scoped / Transient) çalışırdı; ama veritabanına geçince servislerin
-// içine gelecek DbContext Scoped (her HTTP isteği için bir tane) olmak ZORUNDA:
+// Neden AddScoped? Servislerin içinde DbContext var ve DbContext Scoped
+// (her HTTP isteği için bir tane) olmak ZORUNDA:
 //   • DbContext, bir istek boyunca okuduğu/değiştirdiği nesneleri takip eder
 //     (SaveChanges neyi kaydedeceğini buradan bilir). Singleton olsaydı bütün
 //     kullanıcıların değişiklikleri aynı nesnede birikirdi.
 //   • DbContext aynı anda birden çok istekten kullanılamaz (thread-safe değil);
 //     Singleton olsaydı iki kullanıcı aynı anda istek atınca hata alırdı.
 // Scoped bir şeyi kullanan servis de Scoped (veya daha kısa ömürlü) olmalı;
-// Singleton bir servis Scoped bir DbContext'i içine alamaz. Şimdiden Scoped
-// seçersek o gün bu satırlara dokunmamız gerekmez.
+// Singleton bir servis Scoped bir DbContext'i içine alamaz.
 //
 // AddSingleton ise uygulama boyunca TEK bir nesne gerektiğinde seçilir; örneğin
 // bütün isteklerde aynı sayının arttığı bir ziyaret sayacı.
-builder.Services.AddScoped<IHizmetServisi, BellekHizmetServisi>();
-builder.Services.AddScoped<IVeterinerServisi, BellekVeterinerServisi>();
-builder.Services.AddScoped<IKlinikServisi, BellekKlinikServisi>();
-builder.Services.AddScoped<IKullaniciServisi, BellekKullaniciServisi>();
+builder.Services.AddScoped<IHizmetServisi, HizmetServisi>();
+builder.Services.AddScoped<IVeterinerServisi, VeterinerServisi>();
+builder.Services.AddScoped<IKlinikServisi, KlinikServisi>();
+builder.Services.AddScoped<IKullaniciServisi, KullaniciServisi>();
 
 // GEÇİCİ GİRİŞ: kimin giriş yaptığı session'da tutuluyor. Identity eklenince
 // sağ taraf Identity ile çalışan bir sınıfla değişecek.

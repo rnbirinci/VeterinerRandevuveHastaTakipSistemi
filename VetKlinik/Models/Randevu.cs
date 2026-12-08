@@ -7,9 +7,18 @@ namespace VetKlinik.Models;
 public class Randevu
 {
     public int Id { get; set; }
+    // Üç foreign key ve her birinin navigation'ı.
     public int EvcilHayvanId { get; set; }
+    public EvcilHayvan? EvcilHayvan { get; set; }
+
     public int VeterinerId { get; set; }
+    public Veteriner? Veteriner { get; set; }
+
     public int HizmetId { get; set; }
+    public Hizmet? Hizmet { get; set; }
+
+    // Bire-bir: tamamlanan randevunun muayene notu (yoksa null).
+    public MuayeneNotu? MuayeneNotu { get; set; }
 
     public DateTime Baslangic { get; set; }
 
@@ -21,7 +30,8 @@ public class Randevu
 
     public RandevuDurumu Durum { get; set; } = RandevuDurumu.Bekliyor;
 
-    // HESAPLANAN özellik: saklanmaz, her okunuşta hesaplanır.
+    // HESAPLANAN özellik: saklanmaz, her okunuşta hesaplanır. Set'i olmadığı için
+    // EF Core bunu sütun yapmaz.
     // Ayrı bir "Bitis" alanı tutsaydık Baslangic veya SureDakika değiştiğinde
     // onu güncellemeyi unutabilirdik.
     //

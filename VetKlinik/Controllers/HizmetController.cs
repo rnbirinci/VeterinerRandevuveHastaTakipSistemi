@@ -19,24 +19,31 @@ public class HizmetController : Controller
     }
 
     // GEÇİCİ YETKİ KONTROLÜ
-    // OnActionExecuting, Controller sınıfından gelen bir metot: bu controller'daki
+    // OnActionExecutionAsync, Controller sınıfından gelen bir metot: bu controller'daki
     // HER action'dan önce kendiliğinden çalışır. Kontrolü her action'a ayrı ayrı
     // yazmak yerine bir kez burada yazıyoruz.
-    // context.Result'a bir sonuç verirsek action hiç çalışmaz, o sonuç döner.
+    //
+    // Rol veritabanından okunduğu için async sürümünü kullanıyoruz (OnActionExecuting
+    // içinde await yazılamaz). İki yol var:
+    //   context.Result'a bir sonuç verip next'i çağırmazsak action hiç çalışmaz, o sonuç döner;
+    //   await next() dersek action çalışır.
     // Identity eklenince bu metot silinip sınıfın üstüne [Authorize(Roles = Roller.Admin)] yazılacak.
-    public override void OnActionExecuting(ActionExecutingContext context)
+    public override async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {
-        if (!_aktifKullanici.RolundeMi(Roller.Admin))
+        if (!await _aktifKullanici.RolundeMi(Roller.Admin))
         {
             TempData["Hata"] = "Bu sayfa için yönetici olarak giriş yapın.";
             context.Result = RedirectToAction("Index", "Kimlik");
+            return;
         }
+        await next();
     }
 
     // GET /Hizmet
-    public IActionResult Index()
+    // Bütün action'lar ASYNC: dönüş tipi Task<IActionResult>, servise giden her çağrının önünde await.
+    public async Task<IActionResult> Index()
     {
-        List<Hizmet> hizmetler = _hizmetServisi.TumunuGetir();
+        List<Hizmet> hizmetler = await _hizmetServisi.TumunuGetir();
         return View(hizmetler);
     }
 
@@ -56,12 +63,12 @@ public class HizmetController : Controller
     // bu adrese form göndermesini (CSRF) engeller.
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult Ekle(HizmetFormVM girdi)
+    public async Task<IActionResult> Ekle(HizmetFormVM girdi)
     {
         // Buraya gelindiğinde ViewModel'deki attribute kuralları zaten çalıştı,
         // sonuçları ModelState'te bekliyor. Kayıtlara bakmayı gerektiren kuralı
         // da biz kontrol edip aynı yere ekliyoruz. Eklemede hariç tutulacak hizmet yok: 0.
-        AdKuraliniKontrolEt(girdi, 0);
+        await AdKuraliniKontrolEt(girdi, 0);
 
         // Veri hatalıysa formu, kullanıcının yazdıklarıyla birlikte geri göster.
         if (!ModelState.IsValid)
@@ -76,7 +83,7 @@ public class HizmetController : Controller
             SureDakika = girdi.SureDakika ?? 0,   // ?? : soldaki null ise sağdakini (0) kullan. ViewModel'de int?, Hizmet'te int.
             Ucret = girdi.Ucret ?? 0              // Doğrulama geçtiyse değer zaten doludur; 0'a hiç düşülmez.
         };
-        _hizmetServisi.Ekle(hizmet);
+        await _hizmetServisi.Ekle(hizmet);
 
         // PRG (Post-Redirect-Get): kayıttan sonra View() değil yönlendirme dönüyoruz.
         // View() dönseydik tarayıcıda F5'e basmak formu tekrar gönderip aynı hizmeti
@@ -89,9 +96,9 @@ public class HizmetController : Controller
 
     // GET /Hizmet/Duzenle/3
     [HttpGet]
-    public IActionResult Duzenle(int id)
+    public async Task<IActionResult> Duzenle(int id)
     {
-        Hizmet? hizmet = _hizmetServisi.Getir(id);
+        Hizmet? hizmet = await _hizmetServisi.Getir(id);
         if (hizmet == null)
         {
             return NotFound();
@@ -112,11 +119,11 @@ public class HizmetController : Controller
     // Hangi hizmetin güncelleneceği adresteki id'den gelir.
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult Duzenle(int id, HizmetFormVM girdi)
+    public async Task<IActionResult> Duzenle(int id, HizmetFormVM girdi)
     {
         // Hizmetin kendi adı sayılmasın diye kendi id'sini hariç tutuyoruz;
         // yoksa adı değiştirmeden kaydetmek bile "zaten var" hatası verirdi.
-        AdKuraliniKontrolEt(girdi, id);
+        await AdKuraliniKontrolEt(girdi, id);
 
         if (!ModelState.IsValid)
         {
@@ -131,7 +138,7 @@ public class HizmetController : Controller
             Ucret = girdi.Ucret ?? 0
         };
 
-        bool guncellendi = _hizmetServisi.Guncelle(hizmet);
+        bool guncellendi = await _hizmetServisi.Guncelle(hizmet);
         if (!guncellendi)
         {
             return NotFound();
@@ -148,16 +155,16 @@ public class HizmetController : Controller
 
     // GET /Hizmet/Sil/3
     [HttpGet]
-    public IActionResult Sil(int id)
+    public async Task<IActionResult> Sil(int id)
     {
-        Hizmet? hizmet = _hizmetServisi.Getir(id);
+        Hizmet? hizmet = await _hizmetServisi.Getir(id);
         if (hizmet == null)
         {
             return NotFound();
         }
 
         // Randevusu olan hizmet silinemez; onay sayfası bunu önceden söylesin.
-        ViewData["RandevusuVar"] = _hizmetServisi.RandevusuVarMi(id);
+        ViewData["RandevusuVar"] = await _hizmetServisi.RandevusuVarMi(id);
         return View(hizmet);
     }
 
@@ -168,9 +175,9 @@ public class HizmetController : Controller
     [HttpPost]
     [ActionName("Sil")]
     [ValidateAntiForgeryToken]
-    public IActionResult SilOnay(int id)
+    public async Task<IActionResult> SilOnay(int id)
     {
-        Hizmet? hizmet = _hizmetServisi.Getir(id);
+        Hizmet? hizmet = await _hizmetServisi.Getir(id);
         if (hizmet == null)
         {
             return NotFound();
@@ -178,13 +185,13 @@ public class HizmetController : Controller
 
         // Onay sayfasında buton gizlense bile bu kontrol burada da şart:
         // istek tarayıcı dışından da gönderilebilir.
-        if (_hizmetServisi.RandevusuVarMi(id))
+        if (await _hizmetServisi.RandevusuVarMi(id))
         {
             TempData["Hata"] = $"\"{hizmet.Ad}\" silinemez; bu hizmete ait randevular var.";
             return RedirectToAction(nameof(Index));
         }
 
-        _hizmetServisi.Sil(id);
+        await _hizmetServisi.Sil(id);
         TempData["Mesaj"] = $"\"{hizmet.Ad}\" silindi.";
         return RedirectToAction(nameof(Index));
     }
@@ -194,10 +201,10 @@ public class HizmetController : Controller
     // "Aynı adda hizmet var mı?" kuralı kayıtlara bakmayı gerektirdiği için attribute
     // ile yazılamaz. Hata bulursa ModelState'e ekler; ilk parametre hatanın hangi
     // alanın altında görüneceği.
-    private void AdKuraliniKontrolEt(HizmetFormVM girdi, int haricId)
+    private async Task AdKuraliniKontrolEt(HizmetFormVM girdi, int haricId)
     {
         // Ad boş gelirse null olabilir; o durumu [Required] zaten yakaladığı için atlıyoruz.
-        if (girdi.Ad != null && _hizmetServisi.AyniAdVarMi(girdi.Ad, haricId))
+        if (girdi.Ad != null && await _hizmetServisi.AyniAdVarMi(girdi.Ad, haricId))
         {
             ModelState.AddModelError(nameof(HizmetFormVM.Ad), "Bu adla bir hizmet zaten var.");
         }

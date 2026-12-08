@@ -19,20 +19,21 @@ public class KimlikController : Controller
     }
 
     // GET /Kimlik
-    public IActionResult Index()
+    public async Task<IActionResult> Index()
     {
         // Listede şu an giriş yapmış olanı işaretlemek için.
-        ViewData["AktifId"] = _aktifKullanici.Getir()?.Id;
-        return View(_kullaniciServisi.TumunuGetir());
+        Kullanici? aktif = await _aktifKullanici.Getir();
+        ViewData["AktifId"] = aktif?.Id;
+        return View(await _kullaniciServisi.TumunuGetir());
     }
 
     // POST /Kimlik/Giris
     // Giriş, sunucudaki durumu (session) değiştirdiği için POST ile yapılır.
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult Giris(string kullaniciId)
+    public async Task<IActionResult> Giris(string kullaniciId)
     {
-        Kullanici? kullanici = _kullaniciServisi.Getir(kullaniciId);
+        Kullanici? kullanici = await _kullaniciServisi.Getir(kullaniciId);
         if (kullanici == null)
         {
             return NotFound();

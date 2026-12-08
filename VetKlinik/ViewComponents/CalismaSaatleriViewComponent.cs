@@ -25,9 +25,12 @@ public class CalismaSaatleriViewComponent : ViewComponent
     // View'ın yeri SÖZLEŞMEDİR:
     //   Views/Shared/Components/CalismaSaatleri/Default.cshtml
     // Klasör adı = sınıf adından "ViewComponent" eki atılmış hali.
-    public IViewComponentResult Invoke()
+    //
+    // Veri veritabanından geldiği için metot async: adı Invoke değil InvokeAsync,
+    // dönüş tipi Task<IViewComponentResult>. View'daki etiket aynı kalıyor.
+    public async Task<IViewComponentResult> InvokeAsync()
     {
-        List<KlinikCalismaSaati> saatler = _klinikServisi.CalismaSaatleriniGetir();   // VERİYİ KENDİ GETİRİYOR
+        List<KlinikCalismaSaati> saatler = await _klinikServisi.CalismaSaatleriniGetir();   // VERİYİ KENDİ GETİRİYOR
         return View(saatler);
     }
 }

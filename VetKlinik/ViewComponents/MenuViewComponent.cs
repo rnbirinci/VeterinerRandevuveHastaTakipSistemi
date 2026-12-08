@@ -20,9 +20,9 @@ public class MenuViewComponent : ViewComponent
         _aktifKullanici = aktifKullanici;
     }
 
-    public IViewComponentResult Invoke()
+    public async Task<IViewComponentResult> InvokeAsync()
     {
-        Kullanici? kullanici = _aktifKullanici.Getir();   // giriş yapılmamışsa null
+        Kullanici? kullanici = await _aktifKullanici.Getir();   // giriş yapılmamışsa null
         return View(kullanici);
     }
 }

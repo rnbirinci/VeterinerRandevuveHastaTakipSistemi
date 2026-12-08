@@ -6,8 +6,9 @@ namespace VetKlinik.Models;
 // ViewModel'inde olacak. Bu sınıf verinin kendisini, ViewModel ise formdan
 // ne kabul edeceğimizi tarif eder.
 //
-// Silme kuralı: randevusu olan hizmet SİLİNEMEZ (Delete action'ında kontrol edilecek);
-// silinseydi o randevular var olmayan bir hizmeti gösterirdi.
+// Silme kuralı: randevusu olan hizmet SİLİNEMEZ (Sil action'ında kontrol ediliyor);
+// silinseydi o randevular var olmayan bir hizmeti gösterirdi. Veritabanı da
+// Restrict ile aynı kuralı uygular (VetKlinikContext).
 public class Hizmet
 {
     public int Id { get; set; }
@@ -17,4 +18,7 @@ public class Hizmet
     public int SureDakika { get; set; }
 
     public decimal Ucret { get; set; }
+
+    // Çoka-çok ilişkinin öbür tarafı: bu hizmeti veren veterinerler (Veteriner.Hizmetler).
+    public List<Veteriner> Veterinerler { get; set; } = [];
 }
