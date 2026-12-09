@@ -1,0 +1,83 @@
+@*
+    Bir hayvanın bilgileri ve aşı geçmişi. Aşı kayıtları controller'da Include ile
+    hayvanla birlikte yüklendi (IEvcilHayvanServisi.DetayGetir).
+*@
+@model EvcilHayvan
+@{
+    ViewData["Title"] = Model.Ad;
+    DateOnly bugun = DateOnly.FromDateTime(DateTime.Today);
+
+    // Aşıları en yeni yapılandan eskiye sırala.
+    List<AsiKaydi> asilar = Model.AsiKayitlari.OrderByDescending(a => a.YapildigiTarih).ToList();
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">@Model.Ad</h1>
+    <div>
+        <a class="btn btn-outline-primary" asp-action="Duzenle" asp-route-id="@Model.Id">Düzenle</a>
+        <a class="btn btn-outline-danger" asp-action="Sil" asp-route-id="@Model.Id">Sil</a>
+    </div>
+</div>
+
+<div class="card mb-4 col-md-8">
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-4">Türü</dt>
+            <dd class="col-sm-8">@Html.DisplayFor(m => m.Tur)</dd>
+
+            <dt class="col-sm-4">Irkı</dt>
+            <dd class="col-sm-8">@(Model.Irk ?? "-")</dd>
+
+            <dt class="col-sm-4">Doğum tarihi</dt>
+            <dd class="col-sm-8">@Model.DogumTarihi.ToString("d MMMM yyyy") (@Model.YasMetni(bugun))</dd>
+
+            <dt class="col-sm-4">Kilo</dt>
+            <dd class="col-sm-8 mb-0">@Model.Kilo.ToString("0.##") kg</dd>
+        </dl>
+    </div>
+</div>
+
+<h2 class="h5">Aşı kayıtları</h2>
+
+@if (asilar.Count == 0)
+{
+    <p class="text-muted">Bu hayvan için aşı kaydı yok.</p>
+}
+else
+{
+    <table class="table align-middle col-md-8">
+        <thead>
+            <tr>
+                <th>Aşı</th>
+                <th>Yapıldığı tarih</th>
+                <th>Sonraki doz</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (AsiKaydi a in asilar)
+            {
+                <tr>
+                    <td>@a.AsiAdi</td>
+                    <td>@a.YapildigiTarih.ToString("d MMMM yyyy")</td>
+                    <td>
+                        @if (a.SonrakiDozTarihi == null)
+                        {
+                            <span class="text-muted">Tek doz</span>
+                        }
+                        else
+                        {
+                            @a.SonrakiDozTarihi.Value.ToString("d MMMM yyyy")
+                            @* Tarihi geçmiş doz gecikmiş demektir; dikkat çeksin. *@
+                            if (a.SonrakiDozTarihi < bugun)
+                            {
+                                <span class="badge text-bg-danger ms-1">Gecikti</span>
+                            }
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+<a asp-action="Index" class="btn btn-link px-0">Hayvanlarıma dön</a>

@@ -1,0 +1,50 @@
+@*
+    Ekle ve Duzenle formlarının ortak alanları.
+*@
+@model EvcilHayvanFormVM
+@{
+    // Doğum tarihi kutusunda bugünden sonraki günler seçilemesin. Asıl kontrol
+    // sunucuda (EvcilHayvanFormVM.Validate); bu yalnızca kullanıcıya kolaylık.
+    string bugun = DateTime.Today.ToString("yyyy-MM-dd");
+}
+
+<div class="row">
+    <div class="col-sm-6 mb-3">
+        <label asp-for="Ad" class="form-label"></label>
+        <input asp-for="Ad" class="form-control" />
+        <span asp-validation-for="Ad" class="text-danger"></span>
+    </div>
+
+    <div class="col-sm-6 mb-3">
+        <label asp-for="Tur" class="form-label"></label>
+        @*
+            Html.GetEnumSelectList, HayvanTuru enum'undaki değerlerden seçenek listesi üretir.
+            Seçeneklerde [Display(Name)] adları görünür: "Kopek" değil "Köpek".
+            Boş seçenek "seçilmedi" demek; seçilmeden gönderilirse [Required] yakalar.
+        *@
+        <select asp-for="Tur" asp-items="Html.GetEnumSelectList<HayvanTuru>()" class="form-select">
+            <option value="">Seçin</option>
+        </select>
+        <span asp-validation-for="Tur" class="text-danger"></span>
+    </div>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Irk" class="form-label"></label>
+    <input asp-for="Irk" class="form-control" placeholder="İsteğe bağlı" />
+    <span asp-validation-for="Irk" class="text-danger"></span>
+</div>
+
+<div class="row">
+    <div class="col-sm-6 mb-3">
+        <label asp-for="DogumTarihi" class="form-label"></label>
+        <input asp-for="DogumTarihi" type="date" max="@bugun" class="form-control" />
+        <span asp-validation-for="DogumTarihi" class="text-danger"></span>
+    </div>
+
+    <div class="col-sm-6 mb-3">
+        <label asp-for="Kilo" class="form-label"></label>
+        <input asp-for="Kilo" class="form-control" placeholder="Örnek: 4,2" />
+        <span asp-validation-for="Kilo" class="text-danger"></span>
+    </div>
+</div>

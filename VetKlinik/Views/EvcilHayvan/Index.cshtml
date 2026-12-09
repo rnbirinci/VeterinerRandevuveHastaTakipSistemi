@@ -1,0 +1,47 @@
+@model List<EvcilHayvan>
+@{
+    ViewData["Title"] = "Hayvanlarım";
+    DateOnly bugun = DateOnly.FromDateTime(DateTime.Today);
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Hayvanlarım</h1>
+    <a class="btn btn-success" asp-action="Ekle">Yeni hayvan</a>
+</div>
+
+@if (Model.Count == 0)
+{
+    <p class="text-muted">Henüz kayıtlı hayvanınız yok. "Yeni hayvan" ile ekleyebilirsiniz.</p>
+}
+else
+{
+    <table class="table table-hover align-middle">
+        <thead>
+            <tr>
+                <th>Adı</th>
+                <th>Türü</th>
+                <th>Irkı</th>
+                <th>Yaşı</th>
+                <th>Kilo</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (EvcilHayvan h in Model)
+            {
+                <tr>
+                    <td><a asp-action="Detay" asp-route-id="@h.Id">@h.Ad</a></td>
+                    @* DisplayFor, enum değerini [Display(Name)] adıyla yazar: "Köpek". *@
+                    <td>@Html.DisplayFor(m => h.Tur)</td>
+                    <td>@(h.Irk ?? "-")</td>
+                    <td>@h.YasMetni(bugun)</td>
+                    <td>@h.Kilo.ToString("0.##") kg</td>
+                    <td class="text-end">
+                        <a class="btn btn-sm btn-outline-primary" asp-action="Duzenle" asp-route-id="@h.Id">Düzenle</a>
+                        <a class="btn btn-sm btn-outline-danger" asp-action="Sil" asp-route-id="@h.Id">Sil</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

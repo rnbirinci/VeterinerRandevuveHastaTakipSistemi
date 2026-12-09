@@ -20,8 +20,14 @@
             <a class="nav-link" asp-controller="Veteriner" asp-action="Index">Veterinerler</a>
         </li>
     }
-    @* Üyeler için Hayvanlarım ve Randevularım, veterinerler için Randevularım
-       sayfaları yazıldıkça buraya eklenecek. *@
+    @if (Model?.Rol == Roller.Uye)
+    {
+        <li class="nav-item">
+            <a class="nav-link" asp-controller="EvcilHayvan" asp-action="Index">Hayvanlarım</a>
+        </li>
+    }
+    @* Üyeler için Randevularım, veterinerler için Randevularım sayfaları
+       yazıldıkça buraya eklenecek. *@
 </ul>
 
 <div class="navbar-nav align-items-sm-center">

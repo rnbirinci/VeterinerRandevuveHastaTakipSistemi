@@ -1,0 +1,30 @@
+@model EvcilHayvan
+@{
+    ViewData["Title"] = "Evcil hayvanı sil";
+    bool randevusuVar = ViewData["RandevusuVar"] is true;
+}
+
+<h1 class="h3 mb-3">Evcil hayvanı sil</h1>
+
+<div class="card col-md-6">
+    <div class="card-body">
+        <h5 class="card-title">@Model.Ad</h5>
+        <p class="card-text text-muted">@Html.DisplayFor(m => m.Tur)@(Model.Irk == null ? "" : ", " + Model.Irk)</p>
+
+        @if (randevusuVar)
+        {
+            <div class="alert alert-warning mb-3">
+                Bu hayvanın randevu kayıtları olduğu için silinemez.
+            </div>
+            <a asp-action="Index" class="btn btn-secondary">Listeye dön</a>
+        }
+        else
+        {
+            <p>Bu hayvanı silmek istediğinize emin misiniz? Aşı kayıtları da silinecek.</p>
+            <form asp-action="Sil" asp-route-id="@Model.Id" method="post">
+                <button type="submit" class="btn btn-danger">Evet, sil</button>
+                <a asp-action="Index" class="btn btn-link">Vazgeç</a>
+            </form>
+        }
+    </div>
+</div>

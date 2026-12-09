@@ -36,6 +36,7 @@ builder.Services.AddScoped<IHizmetServisi, HizmetServisi>();
 builder.Services.AddScoped<IVeterinerServisi, VeterinerServisi>();
 builder.Services.AddScoped<IKlinikServisi, KlinikServisi>();
 builder.Services.AddScoped<IKullaniciServisi, KullaniciServisi>();
+builder.Services.AddScoped<IEvcilHayvanServisi, EvcilHayvanServisi>();
 
 // GEÇİCİ GİRİŞ: kimin giriş yaptığı session'da tutuluyor. Identity eklenince
 // sağ taraf Identity ile çalışan bir sınıfla değişecek.
