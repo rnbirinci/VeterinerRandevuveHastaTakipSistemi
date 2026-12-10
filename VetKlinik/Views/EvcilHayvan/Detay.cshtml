@@ -2,13 +2,17 @@
     Bir hayvanın bilgileri ve aşı geçmişi. Aşı kayıtları controller'da Include ile
     hayvanla birlikte yüklendi (IEvcilHayvanServisi.DetayGetir).
 *@
+@using VetKlinik.Services
 @model EvcilHayvan
 @{
     ViewData["Title"] = Model.Ad;
     DateOnly bugun = DateOnly.FromDateTime(DateTime.Today);
 
     // Aşıları en yeni yapılandan eskiye sırala.
-    List<AsiKaydi> asilar = Model.AsiKayitlari.OrderByDescending(a => a.YapildigiTarih).ToList();
+    List<AsiKaydi> asilar = Model.AsiKayitlari
+        .OrderByDescending(a => a.YapildigiTarih)
+        .ThenByDescending(a => a.Id)
+        .ToList();
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -37,7 +41,10 @@
     </div>
 </div>
 
-<h2 class="h5">Aşı kayıtları</h2>
+<div class="d-flex justify-content-between align-items-center mb-2">
+    <h2 class="h5 mb-0">Aşı kayıtları</h2>
+    <a class="btn btn-sm btn-success" asp-controller="AsiKaydi" asp-action="Ekle" asp-route-hayvanId="@Model.Id">Aşı ekle</a>
+</div>
 
 @if (asilar.Count == 0)
 {
@@ -45,34 +52,50 @@
 }
 else
 {
-    <table class="table align-middle col-md-8">
+    <table class="table align-middle">
         <thead>
             <tr>
                 <th>Aşı</th>
                 <th>Yapıldığı tarih</th>
                 <th>Sonraki doz</th>
+                <th>Durum</th>
+                <th></th>
             </tr>
         </thead>
         <tbody>
             @foreach (AsiKaydi a in asilar)
             {
+                // Durum veritabanında yok; bugünün tarihine göre burada hesaplanıyor.
+                // Kural Services/AsiTakvimi.cs'te; ileride API ve MCP de aynı kuralı kullanacak.
+                AsiDurumu durum = AsiTakvimi.DurumBul(a, asilar, bugun);
+
+                // Her duruma bir Bootstrap rengi.
+                string renk = "text-bg-secondary";
+                if (durum == AsiDurumu.Gecikti)
+                {
+                    renk = "text-bg-danger";
+                }
+                else if (durum == AsiDurumu.Yaklasiyor)
+                {
+                    renk = "text-bg-warning";
+                }
+                else if (durum == AsiDurumu.Planli)
+                {
+                    renk = "text-bg-primary";
+                }
+                else if (durum == AsiDurumu.Yenilendi)
+                {
+                    renk = "text-bg-success";
+                }
+
                 <tr>
                     <td>@a.AsiAdi</td>
                     <td>@a.YapildigiTarih.ToString("d MMMM yyyy")</td>
-                    <td>
-                        @if (a.SonrakiDozTarihi == null)
-                        {
-                            <span class="text-muted">Tek doz</span>
-                        }
-                        else
-                        {
-                            @a.SonrakiDozTarihi.Value.ToString("d MMMM yyyy")
-                            @* Tarihi geçmiş doz gecikmiş demektir; dikkat çeksin. *@
-                            if (a.SonrakiDozTarihi < bugun)
-                            {
-                                <span class="badge text-bg-danger ms-1">Gecikti</span>
-                            }
-                        }
+                    <td>@(a.SonrakiDozTarihi?.ToString("d MMMM yyyy") ?? "-")</td>
+                    <td><span class="badge @renk">@Html.DisplayFor(m => durum)</span></td>
+                    <td class="text-end">
+                        <a class="btn btn-sm btn-outline-primary" asp-controller="AsiKaydi" asp-action="Duzenle" asp-route-id="@a.Id">Düzenle</a>
+                        <a class="btn btn-sm btn-outline-danger" asp-controller="AsiKaydi" asp-action="Sil" asp-route-id="@a.Id">Sil</a>
                     </td>
                 </tr>
             }

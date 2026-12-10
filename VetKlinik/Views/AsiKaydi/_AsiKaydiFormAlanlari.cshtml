@@ -1,0 +1,43 @@
+@*
+    Ekle ve Duzenle formlarının ortak alanları.
+*@
+@model AsiKaydiFormVM
+@{
+    string bugun = DateTime.Today.ToString("yyyy-MM-dd");
+}
+
+<div class="mb-3">
+    <label asp-for="AsiAdi" class="form-label"></label>
+    @*
+        list="asi-onerileri": aşağıdaki <datalist> kutuya yazarken öneri olarak çıkar.
+        Kullanıcı listeden seçebilir ya da başka bir ad yazabilir; açılır listeden
+        (select) farkı bu. Aynı aşının hep aynı adla girilmesine de yardım eder; aşının
+        "yenilendi" sayılması adların aynı olmasına bağlı.
+    *@
+    <input asp-for="AsiAdi" class="form-control" list="asi-onerileri" autocomplete="off" />
+    <datalist id="asi-onerileri">
+        <option value="Karma aşı"></option>
+        <option value="Kuduz"></option>
+        <option value="İç parazit"></option>
+        <option value="Dış parazit"></option>
+        <option value="Bronşin"></option>
+        <option value="Lösemi (FeLV)"></option>
+        <option value="Lyme"></option>
+    </datalist>
+    <span asp-validation-for="AsiAdi" class="text-danger"></span>
+</div>
+
+<div class="row">
+    <div class="col-sm-6 mb-3">
+        <label asp-for="YapildigiTarih" class="form-label"></label>
+        <input asp-for="YapildigiTarih" type="date" max="@bugun" class="form-control" />
+        <span asp-validation-for="YapildigiTarih" class="text-danger"></span>
+    </div>
+
+    <div class="col-sm-6 mb-3">
+        <label asp-for="SonrakiDozTarihi" class="form-label"></label>
+        <input asp-for="SonrakiDozTarihi" type="date" class="form-control" />
+        <div class="form-text">Tek dozluk aşılarda boş bırakın.</div>
+        <span asp-validation-for="SonrakiDozTarihi" class="text-danger"></span>
+    </div>
+</div>

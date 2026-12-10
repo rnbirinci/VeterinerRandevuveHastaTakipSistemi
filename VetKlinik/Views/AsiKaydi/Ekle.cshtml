@@ -1,0 +1,22 @@
+@model AsiKaydiFormVM
+@{
+    ViewData["Title"] = "Aşı kaydı ekle";
+}
+
+<h1 class="h3 mb-3">Aşı kaydı ekle <small class="text-muted">@Model.HayvanAdi</small></h1>
+
+<div class="col-md-8">
+    @* asp-route-hayvanId adrese ?hayvanId=1 ekler; POST action'ı hayvanı buradan bilir. *@
+    <form asp-action="Ekle" asp-route-hayvanId="@Model.HayvanId" method="post">
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+        <partial name="_AsiKaydiFormAlanlari" model="Model" />
+
+        <button type="submit" class="btn btn-success">Kaydet</button>
+        <a asp-controller="EvcilHayvan" asp-action="Detay" asp-route-id="@Model.HayvanId" class="btn btn-link">Vazgeç</a>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
