@@ -44,7 +44,7 @@ public class VeterinerController : Controller
     // GET /Veteriner
     public async Task<IActionResult> Index()
     {
-        // Servis veterinerleri hesapları, hizmetleri ve uzmanlıklarıyla birlikte getiriyor
+        // Servis veterinerleri hesapları, hizmetleri, uzmanlıkları ve çalışma saatleriyle birlikte getiriyor
         // (Include). Döngüde veritabanına hiç gidilmiyor; her şey zaten bellekte.
         List<Veteriner> veterinerler = await _veterinerServisi.TumunuGetir();
 
@@ -84,11 +84,13 @@ public class VeterinerController : Controller
         }
 
         // Servis önce giriş hesabını, sonra veteriner kaydını oluşturur.
-        await _veterinerServisi.Ekle(girdi.AdSoyad.Trim(), girdi.Email.Trim(),
+        Veteriner yeni = await _veterinerServisi.Ekle(girdi.AdSoyad.Trim(), girdi.Email.Trim(),
             girdi.HizmetIdleri, girdi.UzmanlikAlaniIdleri);
 
-        TempData["Mesaj"] = $"\"{girdi.AdSoyad}\" eklendi.";
-        return RedirectToAction(nameof(Index));
+        // Çalışma saati olmayan hekimden randevu alınamaz. Saatler ayrı bir sayfada
+        // girildiği için admin doğrudan oraya gönderilir.
+        TempData["Mesaj"] = $"\"{girdi.AdSoyad}\" eklendi. Şimdi çalışma saatlerini girin.";
+        return RedirectToAction(nameof(Musaitlik), new { id = yeni.Id });
     }
 
     // ---------------- DÜZENLE ----------------
@@ -358,7 +360,8 @@ public class VeterinerController : Controller
             Uzmanliklar = veteriner.UzmanlikAlanlari
                 .OrderBy(u => u.Ad, StringComparer.CurrentCulture)
                 .Select(u => u.Ad)
-                .ToList()
+                .ToList(),
+            SaatiVar = veteriner.MusaitlikSaatleri.Any()
         };
     }
 }

@@ -1,0 +1,23 @@
+@*
+    Randevu durumunu renkli bir etiket olarak gösterir. Üyenin sayfaları ve ileride
+    veteriner paneli aynı etiketi kullansın diye Shared'da.
+    Kullanım: <partial name="_RandevuDurumu" model="randevu.Durum" />
+*@
+@model RandevuDurumu
+@{
+    string renk = "text-bg-secondary";   // Tamamlandı ve İptal Edildi
+    if (Model == RandevuDurumu.Bekliyor)
+    {
+        renk = "text-bg-warning";
+    }
+    else if (Model == RandevuDurumu.Onaylandi)
+    {
+        renk = "text-bg-success";
+    }
+    else if (Model == RandevuDurumu.Reddedildi)
+    {
+        renk = "text-bg-danger";
+    }
+}
+@* DisplayFor, enum değerini [Display(Name)] adıyla yazar: "Onaylandı". *@
+<span class="badge @renk">@Html.DisplayFor(m => m)</span>

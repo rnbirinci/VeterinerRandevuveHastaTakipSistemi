@@ -21,9 +21,11 @@ public class VeterinerServisi : IVeterinerServisi
     // Listeyi gösterirken her veteriner için ayrı ayrı sorgu atmak (N+1) yerine
     // hepsini birkaç sorguda getiriyoruz.
     //
-    // AsSplitQuery: iki liste (Hizmetler, UzmanlikAlanlari) tek JOIN'le gelseydi
-    // satırlar çarpılırdı (3 hizmet x 2 uzmanlık = 6 satır). Split query her liste
-    // için ayrı bir sorgu atar, satırlar çarpılmaz.
+    // MusaitlikSaatleri: listede çalışma saati olmayan hekimi işaretlemek için.
+    //
+    // AsSplitQuery: listeler (Hizmetler, UzmanlikAlanlari, MusaitlikSaatleri) tek JOIN'le
+    // gelseydi satırlar çarpılırdı (3 hizmet x 2 uzmanlık = 6 satır). Split query her
+    // liste için ayrı bir sorgu atar, satırlar çarpılmaz.
     //
     // Dönüş tipi IQueryable: henüz veritabanına gidilmedi. Sorgu, çağıran taraf
     // ToListAsync ya da FirstOrDefaultAsync dediğinde çalışır.
@@ -33,6 +35,7 @@ public class VeterinerServisi : IVeterinerServisi
             .Include(v => v.Kullanici)
             .Include(v => v.Hizmetler)
             .Include(v => v.UzmanlikAlanlari)
+            .Include(v => v.MusaitlikSaatleri)
             .AsSplitQuery();
     }
 

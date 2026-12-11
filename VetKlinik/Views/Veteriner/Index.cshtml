@@ -33,6 +33,11 @@ else
                 <tr>
                     <td>
                         @v.AdSoyad
+                        @if (!v.SaatiVar)
+                        {
+                            @* Saati olmayan hekim randevu formunda listelenmez. *@
+                            <span class="badge text-bg-warning ms-1">Çalışma saati yok</span>
+                        }
                         <div class="small text-muted">@v.Email</div>
                     </td>
                     <td>@string.Join(", ", v.Uzmanliklar)</td>

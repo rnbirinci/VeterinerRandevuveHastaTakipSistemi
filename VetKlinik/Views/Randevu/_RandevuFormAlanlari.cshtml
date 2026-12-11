@@ -1,0 +1,68 @@
+@*
+    Randevu alma ve değiştirme formlarının ortak alanları.
+
+    Hekim listesinde her hekimin adının yanında haftalık çalışma saatleri yazıyor;
+    kullanıcı uygun bir gün ve saat seçebilsin diye. Listede yalnızca çalışma saati
+    tanımlanmış hekimler var (RandevuServisi.VeterinerSecenekleri).
+    Seçilen hekim o hizmeti vermiyorsa ya da saat uygun değilse, form gönderildiğinde
+    sunucudaki kurallar (RandevuServisi) nedeniyle birlikte reddeder.
+*@
+@model RandevuFormVM
+@{
+    string bugun = DateTime.Today.ToString("yyyy-MM-dd");
+}
+
+<div class="mb-3">
+    <label asp-for="EvcilHayvanId" class="form-label"></label>
+    <select asp-for="EvcilHayvanId" class="form-select">
+        <option value="">Seçin</option>
+        @foreach (EvcilHayvan h in Model.Hayvanlar)
+        {
+            <option value="@h.Id">@h.Ad</option>
+        }
+    </select>
+    <span asp-validation-for="EvcilHayvanId" class="text-danger"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="HizmetId" class="form-label"></label>
+    <select asp-for="HizmetId" class="form-select">
+        <option value="">Seçin</option>
+        @foreach (Hizmet h in Model.Hizmetler)
+        {
+            <option value="@h.Id">@h.Ad (@h.SureDakika dk, @h.Ucret.ToString("N2") TL)</option>
+        }
+    </select>
+    <span asp-validation-for="HizmetId" class="text-danger"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="VeterinerId" class="form-label"></label>
+    <select asp-for="VeterinerId" class="form-select">
+        <option value="">Seçin</option>
+        @foreach (VeterinerSecenekVM v in Model.Veterinerler)
+        {
+            <option value="@v.Id">@v.AdSoyad (@v.CalismaSaatleri)</option>
+        }
+    </select>
+    <span asp-validation-for="VeterinerId" class="text-danger"></span>
+</div>
+
+<div class="row">
+    <div class="col-sm-6 mb-3">
+        <label asp-for="Tarih" class="form-label"></label>
+        <input asp-for="Tarih" type="date" min="@bugun" class="form-control" />
+        <span asp-validation-for="Tarih" class="text-danger"></span>
+    </div>
+
+    <div class="col-sm-6 mb-3">
+        <label asp-for="Saat" class="form-label"></label>
+        <input asp-for="Saat" type="time" class="form-control" />
+        <span asp-validation-for="Saat" class="text-danger"></span>
+    </div>
+</div>
+
+<p class="text-muted small">
+    Randevu, hizmetin süresi boyunca hekimin çalışma saatleri içinde kalmalı ve hekimin
+    başka bir randevusuyla çakışmamalıdır. Randevunuz veterinerin onayından sonra kesinleşir.
+</p>

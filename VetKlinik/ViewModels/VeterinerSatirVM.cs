@@ -13,4 +13,8 @@ public class VeterinerSatirVM
     public string Email { get; set; } = "";
     public List<string> Hizmetler { get; set; } = [];
     public List<string> Uzmanliklar { get; set; } = [];
+
+    // Çalışma saati girilmemişse false. Böyle bir hekim randevu formunda görünmez;
+    // listede uyarı rozeti çıkar ki admin eksik saati fark etsin.
+    public bool SaatiVar { get; set; }
 }

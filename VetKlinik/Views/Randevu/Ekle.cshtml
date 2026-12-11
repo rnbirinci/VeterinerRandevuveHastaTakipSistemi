@@ -1,0 +1,22 @@
+@model RandevuFormVM
+@{
+    ViewData["Title"] = "Randevu al";
+}
+
+<h1 class="h3 mb-3">Randevu al</h1>
+
+<div class="col-md-8">
+    <form asp-action="Ekle" method="post">
+        @* Servisin reddetme nedeni ("Dr. Ayşe 10:00 - 10:30 arasında dolu...") burada görünür. *@
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+        <partial name="_RandevuFormAlanlari" model="Model" />
+
+        <button type="submit" class="btn btn-success">Randevu al</button>
+        <a asp-action="Index" class="btn btn-link">Vazgeç</a>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
