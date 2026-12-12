@@ -1,0 +1,35 @@
+@*
+    Randevu listesi tablosu. Index sayfasında iki kez kullanılıyor:
+    onay bekleyenler ve diğerleri.
+*@
+@model List<Randevu>
+
+<table class="table table-hover align-middle">
+    <thead>
+        <tr>
+            <th>Tarih</th>
+            <th>Hayvan</th>
+            <th>Sahibi</th>
+            <th>Hizmet</th>
+            <th>Veteriner</th>
+            <th>Durum</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (Randevu r in Model)
+        {
+            <tr>
+                <td>@r.Baslangic.ToString("d MMMM yyyy ddd, HH:mm")</td>
+                <td>@r.EvcilHayvan?.Ad</td>
+                <td>@r.EvcilHayvan?.Sahip?.AdSoyad</td>
+                <td>@r.Hizmet?.Ad</td>
+                <td>@r.Veteriner?.Kullanici?.AdSoyad</td>
+                <td><partial name="_RandevuDurumu" model="r.Durum" /></td>
+                <td class="text-end">
+                    <a class="btn btn-sm btn-outline-primary" asp-action="Detay" asp-route-id="@r.Id">Detay</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

@@ -29,7 +29,13 @@
             <a class="nav-link" asp-controller="Randevu" asp-action="Index">Randevularım</a>
         </li>
     }
-    @* Veteriner paneli yazılınca veterinerler için de bir link eklenecek. *@
+    @* Aynı sayfa: veteriner kendi randevularını, admin hepsini görür. *@
+    @if (Model?.Rol == Roller.Veteriner || Model?.Rol == Roller.Admin)
+    {
+        <li class="nav-item">
+            <a class="nav-link" asp-controller="RandevuYonetim" asp-action="Index">Randevular</a>
+        </li>
+    }
 </ul>
 
 <div class="navbar-nav align-items-sm-center">

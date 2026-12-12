@@ -1,0 +1,26 @@
+@model RandevuYonetimVM
+@{
+    ViewData["Title"] = "Randevular";
+}
+
+<h1 class="h3 mb-3">Randevular</h1>
+
+<h2 class="h5">Onay bekleyenler <span class="badge text-bg-warning">@Model.Bekleyenler.Count</span></h2>
+@if (Model.Bekleyenler.Count == 0)
+{
+    <p class="text-muted">Onay bekleyen randevu yok.</p>
+}
+else
+{
+    <partial name="_RandevuTablosu" model="Model.Bekleyenler" />
+}
+
+<h2 class="h5 mt-4">Diğer randevular</h2>
+@if (Model.Digerleri.Count == 0)
+{
+    <p class="text-muted">Başka randevu yok.</p>
+}
+else
+{
+    <partial name="_RandevuTablosu" model="Model.Digerleri" />
+}

@@ -50,6 +50,12 @@ public class VeterinerServisi : IVeterinerServisi
         return await IliskileriyleBirlikte().FirstOrDefaultAsync(v => v.Id == id);
     }
 
+    public async Task<Veteriner?> KullaniciyaGoreGetir(string kullaniciId)
+    {
+        // Yalnızca Id'si lazım; hizmetleri ve saatleri boşuna yüklemiyoruz.
+        return await _db.Veterinerler.FirstOrDefaultAsync(v => v.KullaniciId == kullaniciId);
+    }
+
     public async Task<List<UzmanlikAlani>> UzmanlikAlanlariniGetir()
     {
         // Türkçe sıralama C#'ta (açıklaması HizmetServisi.TumunuGetir'de).

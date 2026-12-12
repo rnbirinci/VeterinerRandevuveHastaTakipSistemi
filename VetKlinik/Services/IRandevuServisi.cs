@@ -8,7 +8,6 @@ namespace VetKlinik.Services;
 // Çünkü randevu yalnızca MVC sayfasından alınmayacak; ileride MCP aracı
 // (randevu_olustur) da randevu oluşturacak. Kurallar controller'da olsaydı MCP
 // tarafında hepsini yeniden yazmak gerekirdi ve bir gün ikisi birbirini tutmazdı.
-// Ödev de "iş kuralları tek yerde yazılmalıdır" diyor.
 public interface IRandevuServisi
 {
     // Üyenin bütün hayvanlarının randevuları, en yeniden eskiye.
@@ -34,4 +33,28 @@ public interface IRandevuServisi
     // Başarılıysa null, değilse nedenini döndürür.
     // Yalnızca zamanı gelmemiş, bekleyen ya da onaylanmış randevu iptal edilebilir.
     Task<string?> IptalEt(int id, string sahipId);
+
+    // ---------------- VETERİNER VE ADMİN ----------------
+    //
+    // Yukarıdaki metotlar üyeye göre (sahipId), bunlar hekime göre süzer.
+    // veterinerId dolu: yalnızca o hekimin randevuları.
+    // veterinerId null: bütün randevular (admin).
+
+    // EvcilHayvan sahibiyle birlikte dolu gelir; hekim kimin hayvanı olduğunu görsün diye.
+    Task<List<Randevu>> YonetimRandevulari(int? veterinerId);
+
+    // Randevu yoksa ya da başka bir hekime aitse null.
+    Task<Randevu?> YonetimIcinGetir(int id, int? veterinerId);
+
+    // Başarılıysa null, değilse nedenini döndürürler (IptalEt gibi).
+    // Yalnızca "Bekliyor" durumundaki randevu onaylanır ya da reddedilir.
+    Task<string?> Onayla(int id, int? veterinerId);
+    Task<string?> Reddet(int id, int? veterinerId);
+
+    // Bu ikisini yalnızca randevunun hekimi yapar; veterinerId bu yüzden nullable değil.
+    // Tamamla: onaylanmış ve saati gelmiş randevuyu "Tamamlandı" yapar.
+    Task<string?> Tamamla(int id, int veterinerId);
+
+    // Tamamlanmış randevunun muayene notunu ekler; not zaten varsa günceller.
+    Task<string?> MuayeneNotuKaydet(int id, int veterinerId, string teshis, string? tedavi);
 }

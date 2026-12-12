@@ -16,6 +16,10 @@ public interface IVeterinerServisi
     // Bulamazsa null döner → controller NotFound() verir. Navigation'lar TumunuGetir'deki gibi dolu.
     Task<Veteriner?> Getir(int id);
 
+    // Giriş hesabından veteriner kaydına ulaşmak için: giriş yapan hekim "hangi veteriner"?
+    // Bu hesaba bağlı veteriner yoksa null.
+    Task<Veteriner?> KullaniciyaGoreGetir(string kullaniciId);
+
     // Formdaki "uzmanlık alanları" seçenekleri için.
     Task<List<UzmanlikAlani>> UzmanlikAlanlariniGetir();
 

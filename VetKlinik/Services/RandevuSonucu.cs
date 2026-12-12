@@ -7,8 +7,7 @@ namespace VetKlinik.Services;
 //
 // Neden bool ya da null döndürmüyoruz? Randevu birçok sebeple reddedilebilir:
 // hekim o gün çalışmıyor, saat dolu, hayvanın aynı saatte başka randevusu var...
-// Kullanıcıya hangisi olduğunu söylemek gerekiyor. Ödev de MCP aracının
-// "çakışma varsa nedenini açıklamasını" istiyor; MVC sayfası da MCP aracı da
+// Kullanıcıya hangisi olduğunu söylemek gerekiyor. MVC sayfası da MCP aracı da
 // bu Hata metnini kullanıcıya gösterecek.
 public class RandevuSonucu
 {

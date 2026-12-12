@@ -135,6 +135,121 @@ public class RandevuServisi : IRandevuServisi
         return null;
     }
 
+    // ---------------- VETERİNER VE ADMİN ----------------
+
+    public async Task<List<Randevu>> YonetimRandevulari(int? veterinerId)
+    {
+        return await YonetimSorgusu(veterinerId)
+            .OrderBy(r => r.Baslangic)
+            .ToListAsync();
+    }
+
+    public async Task<Randevu?> YonetimIcinGetir(int id, int? veterinerId)
+    {
+        return await YonetimSorgusu(veterinerId)
+            .Include(r => r.MuayeneNotu)
+            .FirstOrDefaultAsync(r => r.Id == id);
+    }
+
+    public async Task<string?> Onayla(int id, int? veterinerId)
+    {
+        Randevu? randevu = await YonetimSorgusu(veterinerId).FirstOrDefaultAsync(r => r.Id == id);
+        if (randevu == null)
+        {
+            return "Randevu bulunamadı.";
+        }
+        if (randevu.Durum != RandevuDurumu.Bekliyor)
+        {
+            return "Yalnızca onay bekleyen randevular onaylanabilir.";
+        }
+        if (randevu.Baslangic <= DateTime.Now)
+        {
+            return "Saati geçmiş bir randevu onaylanamaz; reddedebilirsiniz.";
+        }
+
+        // Çakışmaya yeniden bakmıyoruz: bekleyen randevu da saati meşgul ettiği için
+        // aynı saate başka bir randevu zaten alınamamıştır.
+        randevu.Durum = RandevuDurumu.Onaylandi;
+        await _db.SaveChangesAsync();
+        return null;
+    }
+
+    public async Task<string?> Reddet(int id, int? veterinerId)
+    {
+        Randevu? randevu = await YonetimSorgusu(veterinerId).FirstOrDefaultAsync(r => r.Id == id);
+        if (randevu == null)
+        {
+            return "Randevu bulunamadı.";
+        }
+        if (randevu.Durum != RandevuDurumu.Bekliyor)
+        {
+            return "Yalnızca onay bekleyen randevular reddedilebilir.";
+        }
+
+        // Reddedilen randevunun saati boşalır; başka bir randevu alınabilir.
+        randevu.Durum = RandevuDurumu.Reddedildi;
+        await _db.SaveChangesAsync();
+        return null;
+    }
+
+    public async Task<string?> Tamamla(int id, int veterinerId)
+    {
+        Randevu? randevu = await YonetimSorgusu(veterinerId).FirstOrDefaultAsync(r => r.Id == id);
+        if (randevu == null)
+        {
+            return "Randevu bulunamadı.";
+        }
+        if (randevu.Durum != RandevuDurumu.Onaylandi)
+        {
+            return "Yalnızca onaylanmış randevular tamamlanabilir.";
+        }
+        if (randevu.Baslangic > DateTime.Now)
+        {
+            return "Saati gelmemiş bir randevu tamamlanamaz.";
+        }
+
+        randevu.Durum = RandevuDurumu.Tamamlandi;
+        await _db.SaveChangesAsync();
+        return null;
+    }
+
+    public async Task<string?> MuayeneNotuKaydet(int id, int veterinerId, string teshis, string? tedavi)
+    {
+        Randevu? randevu = await YonetimIcinGetir(id, veterinerId);
+        if (randevu == null)
+        {
+            return "Randevu bulunamadı.";
+        }
+        if (randevu.Durum != RandevuDurumu.Tamamlandi)
+        {
+            return "Muayene notu yalnızca tamamlanmış randevulara girilebilir.";
+        }
+
+        // Bir randevunun en fazla bir notu olur: yoksa oluştur, varsa üzerine yaz.
+        if (randevu.MuayeneNotu == null)
+        {
+            randevu.MuayeneNotu = new MuayeneNotu();
+        }
+        randevu.MuayeneNotu.Teshis = teshis;
+        randevu.MuayeneNotu.Tedavi = tedavi;
+        await _db.SaveChangesAsync();
+        return null;
+    }
+
+    // Veteriner ve admin metotlarının ortak başlangıcı. Yetki süzmesi burada, tek yerde:
+    // hekim başka bir hekimin randevusuna hiçbir metotla ulaşamaz.
+    private IQueryable<Randevu> YonetimSorgusu(int? veterinerId)
+    {
+        IQueryable<Randevu> sorgu = IliskileriyleBirlikte()
+            .Include(r => r.EvcilHayvan)
+                .ThenInclude(h => h!.Sahip);
+        if (veterinerId != null)
+        {
+            sorgu = sorgu.Where(r => r.VeterinerId == veterinerId);
+        }
+        return sorgu;
+    }
+
     // ---------------- KURALLAR ----------------
 
     // Randevu alınabilir mi? Alınabiliyorsa null, alınamıyorsa nedeni.
@@ -182,8 +297,8 @@ public class RandevuServisi : IRandevuServisi
         }
 
         // Randevunun bitişi hizmetin süresine göre hesaplanır. Çakışma ve müsaitlik
-        // kontrolleri bu bitiş saatiyle yapılıyor: ödevin "hizmet süresi çakışma
-        // hesabına dahil edilmelidir" kuralı.
+        // kontrolleri bu bitiş saatiyle yapılıyor; yalnızca başlangıç saatlerine
+        // bakmak yetmez.
         DateTime bitis = baslangic.AddMinutes(hizmet.SureDakika);
         string aralikMetni = $"{baslangic:HH:mm} - {bitis:HH:mm}";
 
