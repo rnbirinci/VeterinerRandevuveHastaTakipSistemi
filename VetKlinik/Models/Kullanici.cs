@@ -1,18 +1,17 @@
+using Microsoft.AspNetCore.Identity;
+
 namespace VetKlinik.Models;
 
 // Sisteme giren herkes: admin, veteriner ve üye (hayvan sahibi).
 // Aralarındaki fark yalnızca ROL'dür; bu yüzden ayrı tablolar yok.
 //
-// GEÇİCİ BİÇİM: Giriş sistemi ASP.NET Core Identity'ye geçince bu sınıf
-// IdentityUser'dan türeyecek. Email, parola (hash) ve roller Identity'ye geçecek;
-// burada yalnızca bizim eklediğimiz alanlar (AdSoyad) kalacak.
+// IdentityUser, ASP.NET Core Identity'nin hazır kullanıcı sınıfı. Id, Email, UserName ve
+// PasswordHash gibi alanlar ondan geliyor; biz yalnızca onda olmayanı ekliyoruz.
+// Parolanın kendisi hiçbir yerde saklanmaz, PasswordHash'te geri çevrilemeyen özeti durur.
 //
-// Id neden string? Identity kullanıcı kimliğini string (GUID) olarak tutar.
-// Şimdiden string yaparsak o gün SahipId gibi alanların tipini değiştirmemiz gerekmez.
-public class Kullanici
+// Rol de burada değil: Identity rolleri ayrı bir tabloda (AspNetRoles), kimin hangi
+// rolde olduğunu da bir ara tabloda (AspNetUserRoles) tutuyor.
+public class Kullanici : IdentityUser
 {
-    public string Id { get; set; } = "";
     public string AdSoyad { get; set; } = "";
-    public string Email { get; set; } = "";
-    public string Rol { get; set; } = Roller.Uye;
 }

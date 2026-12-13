@@ -1,3 +1,5 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using VetKlinik.Models;
@@ -13,39 +15,30 @@ namespace VetKlinik.Controllers;
 //   Admin:     bütün randevuları görür; onaylar ya da reddeder, muayene notu giremez.
 //
 // Üyenin sayfaları ayrı bir controller'da (RandevuController).
+[Authorize(Roles = Roller.Veteriner + "," + Roller.Admin)]   // virgül "ya da" demek
 public class RandevuYonetimController : Controller
 {
     private readonly IRandevuServisi _randevuServisi;
     private readonly IVeterinerServisi _veterinerServisi;
-    private readonly IAktifKullanici _aktifKullanici;
 
     // Giriş yapan hekimin Veteriner.Id'si; admin giriş yaptıysa null (bütün randevular).
     // OnActionExecutionAsync doldurur.
     private int? _veterinerId;
 
-    public RandevuYonetimController(IRandevuServisi randevuServisi, IVeterinerServisi veterinerServisi,
-        IAktifKullanici aktifKullanici)
+    public RandevuYonetimController(IRandevuServisi randevuServisi, IVeterinerServisi veterinerServisi)
     {
         _randevuServisi = randevuServisi;
         _veterinerServisi = veterinerServisi;
-        _aktifKullanici = aktifKullanici;
     }
 
-    // GEÇİCİ YETKİ KONTROLÜ. Identity eklenince rol kontrolü [Authorize] ile yapılacak;
-    // _veterinerId'yi bulan kısım kalacak.
+    // Her action'dan önce çalışır ve giriş yapan hekimin hangi veteriner olduğunu bulur.
+    // Rol kontrolü burada değil; [Authorize] bundan da önce çalışıp onu yapıyor.
     public override async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {
-        Kullanici? kullanici = await _aktifKullanici.Getir();
-        if (kullanici == null || (kullanici.Rol != Roller.Veteriner && kullanici.Rol != Roller.Admin))
+        if (User.IsInRole(Roller.Veteriner))
         {
-            TempData["Hata"] = "Bu sayfa için veteriner ya da yönetici olarak giriş yapın.";
-            context.Result = RedirectToAction("Index", "Kimlik");
-            return;
-        }
-
-        if (kullanici.Rol == Roller.Veteriner)
-        {
-            Veteriner? veteriner = await _veterinerServisi.KullaniciyaGoreGetir(kullanici.Id);
+            string kullaniciId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+            Veteriner? veteriner = await _veterinerServisi.KullaniciyaGoreGetir(kullaniciId);
             if (veteriner == null)
             {
                 // Burada durmak önemli: _veterinerId null kalsaydı bu kullanıcı

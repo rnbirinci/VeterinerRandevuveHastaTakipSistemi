@@ -1,5 +1,6 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Filters;
 using VetKlinik.Models;
 using VetKlinik.Services;
 using VetKlinik.ViewModels;
@@ -8,43 +9,27 @@ namespace VetKlinik.Controllers;
 
 // Üyenin kendi evcil hayvanları: listeleme, detay, ekleme, düzenleme, silme.
 // Yalnızca üyeler girebilir ve her üye yalnızca kendi hayvanlarını görür.
+[Authorize(Roles = Roller.Uye)]
 public class EvcilHayvanController : Controller
 {
     private readonly IEvcilHayvanServisi _hayvanServisi;
-    private readonly IAktifKullanici _aktifKullanici;
 
-    // Giriş yapan üyenin Id'si. OnActionExecutionAsync her action'dan önce doldurur;
-    // action'lar sahibi buradan alır, hiçbir zaman formdan ya da adresten almaz.
-    private string _sahipId = "";
-
-    public EvcilHayvanController(IEvcilHayvanServisi hayvanServisi, IAktifKullanici aktifKullanici)
+    // Giriş yapan üyenin Id'si. Giriş çerezinden okunur; sahibi hiçbir zaman formdan ya da
+    // adresten almıyoruz. "!": [Authorize] sayesinde buraya giriş yapmadan gelinemez.
+    private string SahipId
     {
-        _hayvanServisi = hayvanServisi;
-        _aktifKullanici = aktifKullanici;
+        get { return User.FindFirstValue(ClaimTypes.NameIdentifier)!; }
     }
 
-    // GEÇİCİ YETKİ KONTROLÜ
-    // Hizmet sayfalarındaki kontrolün aynısı, bu kez rol Üye. Bir farkı var: kullanıcıyı
-    // yalnızca kontrol etmiyoruz, Id'sini de saklıyoruz. Böylece her action'da
-    // "giriş yapan kim?" diye ayrıca sormamız gerekmiyor.
-    public override async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
+    public EvcilHayvanController(IEvcilHayvanServisi hayvanServisi)
     {
-        Kullanici? kullanici = await _aktifKullanici.Getir();
-        if (kullanici == null || kullanici.Rol != Roller.Uye)
-        {
-            TempData["Hata"] = "Bu sayfa için üye olarak giriş yapın.";
-            context.Result = RedirectToAction("Index", "Kimlik");
-            return;
-        }
-
-        _sahipId = kullanici.Id;
-        await next();
+        _hayvanServisi = hayvanServisi;
     }
 
     // GET /EvcilHayvan
     public async Task<IActionResult> Index()
     {
-        List<EvcilHayvan> hayvanlar = await _hayvanServisi.SahibininHayvanlari(_sahipId);
+        List<EvcilHayvan> hayvanlar = await _hayvanServisi.SahibininHayvanlari(SahipId);
         return View(hayvanlar);
     }
 
@@ -55,7 +40,7 @@ public class EvcilHayvanController : Controller
     // 404 ile başkalarının kayıtları hakkında hiçbir bilgi vermemiş oluyoruz.
     public async Task<IActionResult> Detay(int id)
     {
-        EvcilHayvan? hayvan = await _hayvanServisi.DetayGetir(id, _sahipId);
+        EvcilHayvan? hayvan = await _hayvanServisi.DetayGetir(id, SahipId);
         if (hayvan == null)
         {
             return NotFound();
@@ -97,7 +82,7 @@ public class EvcilHayvanController : Controller
     [HttpGet]
     public async Task<IActionResult> Duzenle(int id)
     {
-        EvcilHayvan? hayvan = await _hayvanServisi.Getir(id, _sahipId);
+        EvcilHayvan? hayvan = await _hayvanServisi.Getir(id, SahipId);
         if (hayvan == null)
         {
             return NotFound();
@@ -146,7 +131,7 @@ public class EvcilHayvanController : Controller
     [HttpGet]
     public async Task<IActionResult> Sil(int id)
     {
-        EvcilHayvan? hayvan = await _hayvanServisi.Getir(id, _sahipId);
+        EvcilHayvan? hayvan = await _hayvanServisi.Getir(id, SahipId);
         if (hayvan == null)
         {
             return NotFound();
@@ -162,7 +147,7 @@ public class EvcilHayvanController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SilOnay(int id)
     {
-        EvcilHayvan? hayvan = await _hayvanServisi.Getir(id, _sahipId);
+        EvcilHayvan? hayvan = await _hayvanServisi.Getir(id, SahipId);
         if (hayvan == null)
         {
             return NotFound();
@@ -174,7 +159,7 @@ public class EvcilHayvanController : Controller
             return RedirectToAction(nameof(Index));
         }
 
-        await _hayvanServisi.Sil(id, _sahipId);
+        await _hayvanServisi.Sil(id, SahipId);
         TempData["Mesaj"] = $"\"{hayvan.Ad}\" silindi.";
         return RedirectToAction(nameof(Index));
     }
@@ -185,7 +170,7 @@ public class EvcilHayvanController : Controller
     // attribute ile değil, burada kontrol edip ModelState'e ekliyoruz.
     private async Task AdKuraliniKontrolEt(EvcilHayvanFormVM girdi, int haricId)
     {
-        if (girdi.Ad != null && await _hayvanServisi.AyniAdVarMi(_sahipId, girdi.Ad, haricId))
+        if (girdi.Ad != null && await _hayvanServisi.AyniAdVarMi(SahipId, girdi.Ad, haricId))
         {
             ModelState.AddModelError(nameof(EvcilHayvanFormVM.Ad), "Bu adla kayıtlı bir hayvanınız zaten var.");
         }
@@ -199,7 +184,7 @@ public class EvcilHayvanController : Controller
         return new EvcilHayvan
         {
             Id = id,
-            SahipId = _sahipId,
+            SahipId = SahipId,
             Ad = girdi.Ad.Trim(),
             Tur = girdi.Tur ?? HayvanTuru.Diger,
             Irk = string.IsNullOrWhiteSpace(girdi.Irk) ? null : girdi.Irk.Trim(),

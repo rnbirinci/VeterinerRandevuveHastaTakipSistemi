@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using VetKlinik.Models;
 
@@ -11,7 +12,10 @@ namespace VetKlinik.Data;
 //
 // Veri artık uygulama kapanınca kaybolmuyor: vetklinik.db dosyasında duruyor.
 // Controller'lar bu sınıfı doğrudan kullanmaz, servisler üzerinden kullanır.
-public class VetKlinikContext : DbContext
+//
+// IdentityDbContext<Kullanici>: DbContext'in, Identity tablolarını da (kullanıcılar, roller...)
+// getiren hali. Kullanıcılara _db.Users ile ulaşılır; tablonun adı AspNetUsers.
+public class VetKlinikContext : IdentityDbContext<Kullanici>
 {
     // Hangi veritabanı, hangi bağlantı dizesi? Bunları sınıf kendisi bilmez;
     // Program.cs'teki AddDbContext satırı options içinde verir.
@@ -19,7 +23,6 @@ public class VetKlinikContext : DbContext
     {
     }
 
-    public DbSet<Kullanici> Kullanicilar { get; set; }
     public DbSet<UzmanlikAlani> UzmanlikAlanlari { get; set; }
     public DbSet<Hizmet> Hizmetler { get; set; }
     public DbSet<Veteriner> Veterinerler { get; set; }
@@ -36,6 +39,10 @@ public class VetKlinikContext : DbContext
     // (Fluent API). Fluent API, attribute'leri ve convention'ı ezer.
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        // Identity kendi tablolarını burada kuruyor. Bu satır silinirse kullanıcı ve rol
+        // tablolarının ayarları yapılmaz, migration hata verir.
+        base.OnModelCreating(modelBuilder);
+
         // ---------------- BİRE-BİR İLİŞKİLER ----------------
         // Bire-birde hangi tarafın foreign key'i tuttuğunu EF Core kendisi seçemez;
         // HasForeignKey<...> ile söylüyoruz. Foreign key sütununa UNIQUE index konur,

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using VetKlinik.Models;
 
@@ -17,15 +18,32 @@ public static class BaslangicVerisi
 {
     public static void Ekle(ModelBuilder modelBuilder)
     {
+        // ---------------- Roller ----------------
+        // NormalizedName: Identity rolü bu büyük harfli haliyle arar.
+        // ConcurrencyStamp: yazılmazsa rastgele üretilir; HasData sabit değer ister.
+        modelBuilder.Entity<IdentityRole>().HasData(
+            new IdentityRole { Id = "rol-admin",     Name = Roller.Admin,     NormalizedName = Roller.Admin.ToUpperInvariant(), ConcurrencyStamp = "surum-rol-admin" },
+            new IdentityRole { Id = "rol-veteriner", Name = Roller.Veteriner, NormalizedName = Roller.Veteriner.ToUpperInvariant(), ConcurrencyStamp = "surum-rol-veteriner" },
+            new IdentityRole { Id = "rol-uye",       Name = Roller.Uye,       NormalizedName = Roller.Uye.ToUpperInvariant(), ConcurrencyStamp = "surum-rol-uye" });
+
         // ---------------- Kullanıcılar ----------------
-        // Id'ler şimdilik okunabilir metinler; Identity'ye geçince GUID olacak.
+        // Buradaki Id'ler okunabilir metinler; siteden üye olanlara Identity GUID verir.
         modelBuilder.Entity<Kullanici>().HasData(
-            new Kullanici { Id = "admin",      AdSoyad = "Klinik Yöneticisi", Email = "G231210552@sakarya.edu.tr",   Rol = Roller.Admin },
-            new Kullanici { Id = "vet-ayse",   AdSoyad = "Ayşe Kaya",         Email = "ayse.kaya@vetklinik.com",     Rol = Roller.Veteriner },
-            new Kullanici { Id = "vet-mehmet", AdSoyad = "Mehmet Demir",      Email = "mehmet.demir@vetklinik.com",  Rol = Roller.Veteriner },
-            new Kullanici { Id = "vet-zeynep", AdSoyad = "Zeynep Arslan",     Email = "zeynep.arslan@vetklinik.com", Rol = Roller.Veteriner },
-            new Kullanici { Id = "uye-ali",    AdSoyad = "Ali Yılmaz",        Email = "ali@ornek.com",               Rol = Roller.Uye },
-            new Kullanici { Id = "uye-elif",   AdSoyad = "Elif Şahin",        Email = "elif@ornek.com",              Rol = Roller.Uye });
+            KullaniciOlustur("admin",      "Klinik Yöneticisi", "G231210552@sakarya.edu.tr"),
+            KullaniciOlustur("vet-ayse",   "Ayşe Kaya",         "ayse.kaya@vetklinik.com"),
+            KullaniciOlustur("vet-mehmet", "Mehmet Demir",      "mehmet.demir@vetklinik.com"),
+            KullaniciOlustur("vet-zeynep", "Zeynep Arslan",     "zeynep.arslan@vetklinik.com"),
+            KullaniciOlustur("uye-ali",    "Ali Yılmaz",        "ali@ornek.com"),
+            KullaniciOlustur("uye-elif",   "Elif Şahin",        "elif@ornek.com"));
+
+        // Kim hangi rolde? Her satır bir kullanıcıyı bir role bağlar.
+        modelBuilder.Entity<IdentityUserRole<string>>().HasData(
+            new IdentityUserRole<string> { UserId = "admin",      RoleId = "rol-admin" },
+            new IdentityUserRole<string> { UserId = "vet-ayse",   RoleId = "rol-veteriner" },
+            new IdentityUserRole<string> { UserId = "vet-mehmet", RoleId = "rol-veteriner" },
+            new IdentityUserRole<string> { UserId = "vet-zeynep", RoleId = "rol-veteriner" },
+            new IdentityUserRole<string> { UserId = "uye-ali",    RoleId = "rol-uye" },
+            new IdentityUserRole<string> { UserId = "uye-elif",   RoleId = "rol-uye" });
 
         // ---------------- Uzmanlık alanları ----------------
         modelBuilder.Entity<UzmanlikAlani>().HasData(
@@ -139,5 +157,32 @@ public static class BaslangicVerisi
         // ---------------- Muayene notları ----------------
         modelBuilder.Entity<MuayeneNotu>().HasData(
             new MuayeneNotu { Id = 1, RandevuId = 1, Teshis = "Genel durumu iyi.", Tedavi = "Karma aşının ikinci dozu uygulandı." });
+    }
+
+    // Başlangıç kullanıcılarının ortak parolasının hash'i. Parola her hash'lendiğinde
+    // farklı bir sonuç çıkar (içine rastgele bir "tuz" katılır); HasData ise sabit değer
+    // ister. Bu yüzden hash bir kez üretilip buraya yazıldı.
+    private const string ParolaHash = "AQAAAAIAAYagAAAAEEyeIcvsRL/BokU3PM8n0QjTzlfrS6uWjfZAi7hU70nhdSgwJ10NN0h/NZ+i9IdZcQ==";
+
+    // Siteden üye olurken UserManager'ın kendisinin doldurduğu alanları burada biz dolduruyoruz.
+    private static Kullanici KullaniciOlustur(string id, string adSoyad, string email)
+    {
+        return new Kullanici
+        {
+            Id = id,
+            AdSoyad = adSoyad,
+            // Girişte kullanıcı adı olarak e-posta kullanılıyor.
+            UserName = email,
+            Email = email,
+            // Identity aramayı bu büyük harfli alanlarda yapar; e-postada harf farkı böylece önemsiz olur.
+            NormalizedUserName = email.ToUpperInvariant(),
+            NormalizedEmail = email.ToUpperInvariant(),
+            PasswordHash = ParolaHash,
+            LockoutEnabled = true,
+            // Bu ikisi yazılmazsa her seferinde rastgele değer alır ve EF Core
+            // "model değişti" der (yukarıdaki tarih açıklamasıyla aynı sebep).
+            SecurityStamp = "guvenlik-" + id,
+            ConcurrencyStamp = "surum-" + id
+        };
     }
 }

@@ -1,4 +1,4 @@
-@model VeterinerFormVM
+@model VeterinerEkleVM
 @{
     ViewData["Title"] = "Yeni veteriner";
 }
@@ -11,6 +11,13 @@
 
         @* Alanlar ortak partial'da; bu sayfa yalnızca formun nereye gideceğini söyler. *@
         <partial name="_VeterinerFormAlanlari" model="Model" />
+
+        @* Yalnızca eklemede var: hekim siteye bu parolayla girecek. *@
+        <div class="mb-3 col-sm-6">
+            <label asp-for="Parola" class="form-label"></label>
+            <input asp-for="Parola" class="form-control" autocomplete="new-password" />
+            <span asp-validation-for="Parola" class="text-danger"></span>
+        </div>
 
         <button type="submit" class="btn btn-success">Kaydet</button>
         <a asp-action="Index" class="btn btn-link">Vazgeç</a>

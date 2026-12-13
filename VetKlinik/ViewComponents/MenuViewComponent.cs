@@ -1,6 +1,6 @@
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using VetKlinik.Models;
-using VetKlinik.Services;
 
 namespace VetKlinik.ViewComponents;
 
@@ -13,16 +13,18 @@ namespace VetKlinik.ViewComponents;
 // controller'dan ya da View Component'ten gelmeli. Bu bileşen veriyi kendi getirir.
 public class MenuViewComponent : ViewComponent
 {
-    private readonly IAktifKullanici _aktifKullanici;
+    private readonly UserManager<Kullanici> _userManager;
 
-    public MenuViewComponent(IAktifKullanici aktifKullanici)
+    public MenuViewComponent(UserManager<Kullanici> userManager)
     {
-        _aktifKullanici = aktifKullanici;
+        _userManager = userManager;
     }
 
     public async Task<IViewComponentResult> InvokeAsync()
     {
-        Kullanici? kullanici = await _aktifKullanici.Getir();   // giriş yapılmamışsa null
+        // Giriş çerezinde kullanıcının Id'si var; GetUserAsync onunla kullanıcıyı bulur.
+        // Giriş yapılmamışsa null döner.
+        Kullanici? kullanici = await _userManager.GetUserAsync(UserClaimsPrincipal);
         return View(kullanici);
     }
 }

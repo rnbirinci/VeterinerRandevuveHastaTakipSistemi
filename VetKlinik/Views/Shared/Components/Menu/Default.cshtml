@@ -2,16 +2,23 @@
     MenuViewComponent'in view'ı. Model giriş yapan kullanıcı; giriş yapılmamışsa null.
 
     Linki gizlemek tek başına güvenlik değildir: adresi bilen biri yine yazıp girebilir.
-    Asıl kontrol controller'da yapılıyor; menü yalnızca kullanıcıya gereksiz link göstermiyor.
+    Asıl kontrol controller'larda [Authorize] ile yapılıyor; menü yalnızca kullanıcıya
+    gereksiz link göstermiyor.
 *@
 @model Kullanici?
+@{
+    // Roller giriş çerezinde yazılı; User.IsInRole oradan okur, veritabanına gitmez.
+    bool adminMi = User.IsInRole(Roller.Admin);
+    bool veterinerMi = User.IsInRole(Roller.Veteriner);
+    bool uyeMi = User.IsInRole(Roller.Uye);
+}
 
 <ul class="navbar-nav me-auto">
     <li class="nav-item">
         <a class="nav-link" asp-controller="Home" asp-action="Index">Ana Sayfa</a>
     </li>
 
-    @if (Model?.Rol == Roller.Admin)
+    @if (adminMi)
     {
         <li class="nav-item">
             <a class="nav-link" asp-controller="Hizmet" asp-action="Index">Hizmetler</a>
@@ -20,7 +27,7 @@
             <a class="nav-link" asp-controller="Veteriner" asp-action="Index">Veterinerler</a>
         </li>
     }
-    @if (Model?.Rol == Roller.Uye)
+    @if (uyeMi)
     {
         <li class="nav-item">
             <a class="nav-link" asp-controller="EvcilHayvan" asp-action="Index">Hayvanlarım</a>
@@ -30,7 +37,7 @@
         </li>
     }
     @* Aynı sayfa: veteriner kendi randevularını, admin hepsini görür. *@
-    @if (Model?.Rol == Roller.Veteriner || Model?.Rol == Roller.Admin)
+    @if (veterinerMi || adminMi)
     {
         <li class="nav-item">
             <a class="nav-link" asp-controller="RandevuYonetim" asp-action="Index">Randevular</a>
@@ -41,17 +48,18 @@
 <div class="navbar-nav align-items-sm-center">
     @if (Model == null)
     {
-        <a class="nav-link" asp-controller="Kimlik" asp-action="Index">Giriş yap</a>
+        <a class="nav-link" asp-controller="Hesap" asp-action="Giris">Giriş yap</a>
+        <a class="nav-link" asp-controller="Hesap" asp-action="Kayit">Üye ol</a>
     }
     else
     {
-        @* Ada tıklayınca giriş sayfası açılır; başka bir kullanıcıya geçmek kolay olsun. *@
-        <a class="nav-link" asp-controller="Kimlik" asp-action="Index">
+        string rol = adminMi ? Roller.Admin : (veterinerMi ? Roller.Veteriner : Roller.Uye);
+        <span class="navbar-text">
             @Model.AdSoyad
-            <span class="badge text-bg-light ms-1">@Roller.GorunenAd(Model.Rol)</span>
-        </a>
+            <span class="badge text-bg-light ms-1">@Roller.GorunenAd(rol)</span>
+        </span>
         @* Çıkış da durumu değiştirdiği için link değil, POST form. *@
-        <form asp-controller="Kimlik" asp-action="Cikis" method="post" class="ms-sm-2">
+        <form asp-controller="Hesap" asp-action="Cikis" method="post" class="ms-sm-2">
             <button type="submit" class="btn btn-sm btn-outline-light">Çıkış</button>
         </form>
     }

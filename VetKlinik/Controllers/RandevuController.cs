@@ -1,6 +1,7 @@
 using System.Globalization;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Filters;
 using VetKlinik.Models;
 using VetKlinik.Services;
 using VetKlinik.ViewModels;
@@ -11,45 +12,32 @@ namespace VetKlinik.Controllers;
 //
 // Bu controller kural kontrolü YAPMAZ; formu alır, servise verir, servisin cevabını
 // kullanıcıya gösterir. Randevu kuralları RandevuServisi'nde (açıklaması IRandevuServisi'nde).
+[Authorize(Roles = Roller.Uye)]
 public class RandevuController : Controller
 {
     private readonly IRandevuServisi _randevuServisi;
     private readonly IEvcilHayvanServisi _hayvanServisi;
     private readonly IHizmetServisi _hizmetServisi;
-    private readonly IAktifKullanici _aktifKullanici;
 
-    // Giriş yapan üyenin Id'si; OnActionExecutionAsync doldurur.
-    private string _sahipId = "";
+    // Giriş yapan üyenin Id'si. Giriş çerezinden okunur; sahibi hiçbir zaman formdan ya da
+    // adresten almıyoruz. "!": [Authorize] sayesinde buraya giriş yapmadan gelinemez.
+    private string SahipId
+    {
+        get { return User.FindFirstValue(ClaimTypes.NameIdentifier)!; }
+    }
 
     public RandevuController(IRandevuServisi randevuServisi, IEvcilHayvanServisi hayvanServisi,
-        IHizmetServisi hizmetServisi, IAktifKullanici aktifKullanici)
+        IHizmetServisi hizmetServisi)
     {
         _randevuServisi = randevuServisi;
         _hayvanServisi = hayvanServisi;
         _hizmetServisi = hizmetServisi;
-        _aktifKullanici = aktifKullanici;
-    }
-
-    // GEÇİCİ YETKİ KONTROLÜ: evcil hayvan sayfalarındakinin aynısı.
-    // Identity eklenince bunun yerine sınıfın üstüne [Authorize(Roles = Roller.Uye)] gelecek.
-    public override async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
-    {
-        Kullanici? kullanici = await _aktifKullanici.Getir();
-        if (kullanici == null || kullanici.Rol != Roller.Uye)
-        {
-            TempData["Hata"] = "Bu sayfa için üye olarak giriş yapın.";
-            context.Result = RedirectToAction("Index", "Kimlik");
-            return;
-        }
-
-        _sahipId = kullanici.Id;
-        await next();
     }
 
     // GET /Randevu
     public async Task<IActionResult> Index()
     {
-        List<Randevu> randevular = await _randevuServisi.UyeninRandevulari(_sahipId);
+        List<Randevu> randevular = await _randevuServisi.UyeninRandevulari(SahipId);
         return View(randevular);
     }
 
@@ -57,7 +45,7 @@ public class RandevuController : Controller
     // Başka üyenin randevusu istenirse servis null döner, 404 veririz.
     public async Task<IActionResult> Detay(int id)
     {
-        Randevu? randevu = await _randevuServisi.Getir(id, _sahipId);
+        Randevu? randevu = await _randevuServisi.Getir(id, SahipId);
         if (randevu == null)
         {
             return NotFound();
@@ -98,7 +86,7 @@ public class RandevuController : Controller
         // Doğrulama geçtiyse seçimler doludur; .Value ile nullable'ın içindeki değeri alıyoruz.
         // ToDateTime: tarih ile saati tek bir DateTime'da birleştirir.
         DateTime baslangic = girdi.Tarih!.Value.ToDateTime(girdi.Saat!.Value);
-        RandevuSonucu sonuc = await _randevuServisi.Olustur(_sahipId,
+        RandevuSonucu sonuc = await _randevuServisi.Olustur(SahipId,
             girdi.EvcilHayvanId!.Value, girdi.HizmetId!.Value, girdi.VeterinerId!.Value, baslangic);
 
         if (!sonuc.Basarili)
@@ -119,7 +107,7 @@ public class RandevuController : Controller
     [HttpGet]
     public async Task<IActionResult> Duzenle(int id)
     {
-        Randevu? randevu = await _randevuServisi.Getir(id, _sahipId);
+        Randevu? randevu = await _randevuServisi.Getir(id, SahipId);
         if (randevu == null)
         {
             return NotFound();
@@ -148,7 +136,7 @@ public class RandevuController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Duzenle(int id, RandevuFormVM girdi)
     {
-        Randevu? randevu = await _randevuServisi.Getir(id, _sahipId);
+        Randevu? randevu = await _randevuServisi.Getir(id, SahipId);
         if (randevu == null)
         {
             return NotFound();
@@ -162,7 +150,7 @@ public class RandevuController : Controller
         }
 
         DateTime baslangic = girdi.Tarih!.Value.ToDateTime(girdi.Saat!.Value);
-        RandevuSonucu sonuc = await _randevuServisi.Guncelle(id, _sahipId,
+        RandevuSonucu sonuc = await _randevuServisi.Guncelle(id, SahipId,
             girdi.EvcilHayvanId!.Value, girdi.HizmetId!.Value, girdi.VeterinerId!.Value, baslangic);
 
         if (!sonuc.Basarili)
@@ -183,7 +171,7 @@ public class RandevuController : Controller
     [HttpGet]
     public async Task<IActionResult> Iptal(int id)
     {
-        Randevu? randevu = await _randevuServisi.Getir(id, _sahipId);
+        Randevu? randevu = await _randevuServisi.Getir(id, SahipId);
         if (randevu == null)
         {
             return NotFound();
@@ -197,13 +185,13 @@ public class RandevuController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> IptalOnay(int id)
     {
-        Randevu? randevu = await _randevuServisi.Getir(id, _sahipId);
+        Randevu? randevu = await _randevuServisi.Getir(id, SahipId);
         if (randevu == null)
         {
             return NotFound();
         }
 
-        string? hata = await _randevuServisi.IptalEt(id, _sahipId);
+        string? hata = await _randevuServisi.IptalEt(id, SahipId);
         if (hata != null)
         {
             TempData["Hata"] = hata;
@@ -221,7 +209,7 @@ public class RandevuController : Controller
     // çağrılmalı; seçenekler formdan geri gelmez.
     private async Task SecenekleriDoldur(RandevuFormVM vm)
     {
-        vm.Hayvanlar = await _hayvanServisi.SahibininHayvanlari(_sahipId);
+        vm.Hayvanlar = await _hayvanServisi.SahibininHayvanlari(SahipId);
         vm.Hizmetler = await _hizmetServisi.TumunuGetir();
 
         DateTimeFormatInfo tarihBicimi = CultureInfo.CurrentCulture.DateTimeFormat;

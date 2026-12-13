@@ -9,7 +9,7 @@ public class Veteriner
 {
     public int Id { get; set; }
 
-    // FOREIGN KEY: veterinerin giriş hesabı (Kullanicilar tablosundaki bir satırın Id'si).
+    // FOREIGN KEY: veterinerin giriş hesabı (AspNetUsers tablosundaki bir satırın Id'si).
     // Adı "navigation adı + Id" kalıbına uyduğu için EF Core aşağıdaki Kullanici ile kendisi eşler.
     public string KullaniciId { get; set; } = "";
 

@@ -15,7 +15,7 @@ namespace VetKlinik.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "10.0.15");
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.16");
 
             modelBuilder.Entity("HizmetVeteriner", b =>
                 {
@@ -82,6 +82,189 @@ namespace VetKlinik.Migrations
                             HizmetlerId = 5,
                             VeterinerlerId = 3
                         });
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("NormalizedName")
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NormalizedName")
+                        .IsUnique()
+                        .HasDatabaseName("RoleNameIndex");
+
+                    b.ToTable("AspNetRoles", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = "rol-admin",
+                            ConcurrencyStamp = "surum-rol-admin",
+                            Name = "Admin",
+                            NormalizedName = "ADMIN"
+                        },
+                        new
+                        {
+                            Id = "rol-veteriner",
+                            ConcurrencyStamp = "surum-rol-veteriner",
+                            Name = "Veteriner",
+                            NormalizedName = "VETERINER"
+                        },
+                        new
+                        {
+                            Id = "rol-uye",
+                            ConcurrencyStamp = "surum-rol-uye",
+                            Name = "Uye",
+                            NormalizedName = "UYE"
+                        });
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ClaimType")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ClaimValue")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("RoleId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RoleId");
+
+                    b.ToTable("AspNetRoleClaims", (string)null);
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<string>", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ClaimType")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ClaimValue")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("AspNetUserClaims", (string)null);
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserLogin<string>", b =>
+                {
+                    b.Property<string>("LoginProvider")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ProviderKey")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ProviderDisplayName")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("LoginProvider", "ProviderKey");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("AspNetUserLogins", (string)null);
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserRole<string>", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("RoleId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("UserId", "RoleId");
+
+                    b.HasIndex("RoleId");
+
+                    b.ToTable("AspNetUserRoles", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            UserId = "admin",
+                            RoleId = "rol-admin"
+                        },
+                        new
+                        {
+                            UserId = "vet-ayse",
+                            RoleId = "rol-veteriner"
+                        },
+                        new
+                        {
+                            UserId = "vet-mehmet",
+                            RoleId = "rol-veteriner"
+                        },
+                        new
+                        {
+                            UserId = "vet-zeynep",
+                            RoleId = "rol-veteriner"
+                        },
+                        new
+                        {
+                            UserId = "uye-ali",
+                            RoleId = "rol-uye"
+                        },
+                        new
+                        {
+                            UserId = "uye-elif",
+                            RoleId = "rol-uye"
+                        });
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<string>", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("LoginProvider")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Value")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("UserId", "LoginProvider", "Name");
+
+                    b.ToTable("AspNetUserTokens", (string)null);
                 });
 
             modelBuilder.Entity("UzmanlikAlaniVeteriner", b =>
@@ -409,64 +592,170 @@ namespace VetKlinik.Migrations
                     b.Property<string>("Id")
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("AccessFailedCount")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("AdSoyad")
                         .IsRequired()
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("Email")
-                        .IsRequired()
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("Rol")
-                        .IsRequired()
+                    b.Property<string>("Email")
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("EmailConfirmed")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("LockoutEnabled")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTimeOffset?>("LockoutEnd")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("NormalizedEmail")
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("NormalizedUserName")
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PasswordHash")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PhoneNumber")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("PhoneNumberConfirmed")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("SecurityStamp")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("TwoFactorEnabled")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("UserName")
+                        .HasMaxLength(256)
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 
-                    b.ToTable("Kullanicilar");
+                    b.HasIndex("NormalizedEmail")
+                        .HasDatabaseName("EmailIndex");
+
+                    b.HasIndex("NormalizedUserName")
+                        .IsUnique()
+                        .HasDatabaseName("UserNameIndex");
+
+                    b.ToTable("AspNetUsers", (string)null);
 
                     b.HasData(
                         new
                         {
                             Id = "admin",
+                            AccessFailedCount = 0,
                             AdSoyad = "Klinik Yöneticisi",
+                            ConcurrencyStamp = "surum-admin",
                             Email = "G231210552@sakarya.edu.tr",
-                            Rol = "Admin"
+                            EmailConfirmed = false,
+                            LockoutEnabled = true,
+                            NormalizedEmail = "G231210552@SAKARYA.EDU.TR",
+                            NormalizedUserName = "G231210552@SAKARYA.EDU.TR",
+                            PasswordHash = "AQAAAAIAAYagAAAAEEyeIcvsRL/BokU3PM8n0QjTzlfrS6uWjfZAi7hU70nhdSgwJ10NN0h/NZ+i9IdZcQ==",
+                            PhoneNumberConfirmed = false,
+                            SecurityStamp = "guvenlik-admin",
+                            TwoFactorEnabled = false,
+                            UserName = "G231210552@sakarya.edu.tr"
                         },
                         new
                         {
                             Id = "vet-ayse",
+                            AccessFailedCount = 0,
                             AdSoyad = "Ayşe Kaya",
+                            ConcurrencyStamp = "surum-vet-ayse",
                             Email = "ayse.kaya@vetklinik.com",
-                            Rol = "Veteriner"
+                            EmailConfirmed = false,
+                            LockoutEnabled = true,
+                            NormalizedEmail = "AYSE.KAYA@VETKLINIK.COM",
+                            NormalizedUserName = "AYSE.KAYA@VETKLINIK.COM",
+                            PasswordHash = "AQAAAAIAAYagAAAAEEyeIcvsRL/BokU3PM8n0QjTzlfrS6uWjfZAi7hU70nhdSgwJ10NN0h/NZ+i9IdZcQ==",
+                            PhoneNumberConfirmed = false,
+                            SecurityStamp = "guvenlik-vet-ayse",
+                            TwoFactorEnabled = false,
+                            UserName = "ayse.kaya@vetklinik.com"
                         },
                         new
                         {
                             Id = "vet-mehmet",
+                            AccessFailedCount = 0,
                             AdSoyad = "Mehmet Demir",
+                            ConcurrencyStamp = "surum-vet-mehmet",
                             Email = "mehmet.demir@vetklinik.com",
-                            Rol = "Veteriner"
+                            EmailConfirmed = false,
+                            LockoutEnabled = true,
+                            NormalizedEmail = "MEHMET.DEMIR@VETKLINIK.COM",
+                            NormalizedUserName = "MEHMET.DEMIR@VETKLINIK.COM",
+                            PasswordHash = "AQAAAAIAAYagAAAAEEyeIcvsRL/BokU3PM8n0QjTzlfrS6uWjfZAi7hU70nhdSgwJ10NN0h/NZ+i9IdZcQ==",
+                            PhoneNumberConfirmed = false,
+                            SecurityStamp = "guvenlik-vet-mehmet",
+                            TwoFactorEnabled = false,
+                            UserName = "mehmet.demir@vetklinik.com"
                         },
                         new
                         {
                             Id = "vet-zeynep",
+                            AccessFailedCount = 0,
                             AdSoyad = "Zeynep Arslan",
+                            ConcurrencyStamp = "surum-vet-zeynep",
                             Email = "zeynep.arslan@vetklinik.com",
-                            Rol = "Veteriner"
+                            EmailConfirmed = false,
+                            LockoutEnabled = true,
+                            NormalizedEmail = "ZEYNEP.ARSLAN@VETKLINIK.COM",
+                            NormalizedUserName = "ZEYNEP.ARSLAN@VETKLINIK.COM",
+                            PasswordHash = "AQAAAAIAAYagAAAAEEyeIcvsRL/BokU3PM8n0QjTzlfrS6uWjfZAi7hU70nhdSgwJ10NN0h/NZ+i9IdZcQ==",
+                            PhoneNumberConfirmed = false,
+                            SecurityStamp = "guvenlik-vet-zeynep",
+                            TwoFactorEnabled = false,
+                            UserName = "zeynep.arslan@vetklinik.com"
                         },
                         new
                         {
                             Id = "uye-ali",
+                            AccessFailedCount = 0,
                             AdSoyad = "Ali Yılmaz",
+                            ConcurrencyStamp = "surum-uye-ali",
                             Email = "ali@ornek.com",
-                            Rol = "Uye"
+                            EmailConfirmed = false,
+                            LockoutEnabled = true,
+                            NormalizedEmail = "ALI@ORNEK.COM",
+                            NormalizedUserName = "ALI@ORNEK.COM",
+                            PasswordHash = "AQAAAAIAAYagAAAAEEyeIcvsRL/BokU3PM8n0QjTzlfrS6uWjfZAi7hU70nhdSgwJ10NN0h/NZ+i9IdZcQ==",
+                            PhoneNumberConfirmed = false,
+                            SecurityStamp = "guvenlik-uye-ali",
+                            TwoFactorEnabled = false,
+                            UserName = "ali@ornek.com"
                         },
                         new
                         {
                             Id = "uye-elif",
+                            AccessFailedCount = 0,
                             AdSoyad = "Elif Şahin",
+                            ConcurrencyStamp = "surum-uye-elif",
                             Email = "elif@ornek.com",
-                            Rol = "Uye"
+                            EmailConfirmed = false,
+                            LockoutEnabled = true,
+                            NormalizedEmail = "ELIF@ORNEK.COM",
+                            NormalizedUserName = "ELIF@ORNEK.COM",
+                            PasswordHash = "AQAAAAIAAYagAAAAEEyeIcvsRL/BokU3PM8n0QjTzlfrS6uWjfZAi7hU70nhdSgwJ10NN0h/NZ+i9IdZcQ==",
+                            PhoneNumberConfirmed = false,
+                            SecurityStamp = "guvenlik-uye-elif",
+                            TwoFactorEnabled = false,
+                            UserName = "elif@ornek.com"
                         });
                 });
 
@@ -785,6 +1074,57 @@ namespace VetKlinik.Migrations
                     b.HasOne("VetKlinik.Models.Veteriner", null)
                         .WithMany()
                         .HasForeignKey("VeterinerlerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
+                {
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
+                        .WithMany()
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<string>", b =>
+                {
+                    b.HasOne("VetKlinik.Models.Kullanici", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserLogin<string>", b =>
+                {
+                    b.HasOne("VetKlinik.Models.Kullanici", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserRole<string>", b =>
+                {
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
+                        .WithMany()
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("VetKlinik.Models.Kullanici", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<string>", b =>
+                {
+                    b.HasOne("VetKlinik.Models.Kullanici", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

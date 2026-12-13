@@ -4,7 +4,7 @@ namespace VetKlinik.Services;
 
 // Veterinerlerle ilgili yapılabilecek işler.
 //
-// Bir veteriner İKİ kayıttan oluşur: giriş hesabı (Kullanici: ad, e-posta, rol)
+// Bir veteriner İKİ kayıttan oluşur: giriş hesabı (Kullanici: ad, e-posta, parola)
 // ve veterinere özgü bilgiler (Veteriner: hizmetler, uzmanlıklar).
 // Ekleme/silme bu ikisini BİRLİKTE yapar; controller bu ayrıntıyı bilmez.
 public interface IVeterinerServisi
@@ -24,7 +24,8 @@ public interface IVeterinerServisi
     Task<List<UzmanlikAlani>> UzmanlikAlanlariniGetir();
 
     // Önce Veteriner rolünde bir Kullanici, sonra ona bağlı Veteriner kaydı oluşturur.
-    Task<Veteriner> Ekle(string adSoyad, string email, List<int> hizmetIdleri, List<int> uzmanlikAlaniIdleri);
+    // Parola Identity'ye verilir, hash'lenerek saklanır.
+    Task<Veteriner> Ekle(string adSoyad, string email, string parola, List<int> hizmetIdleri, List<int> uzmanlikAlaniIdleri);
 
     // Bulamazsa false döner.
     Task<bool> Guncelle(int id, string adSoyad, string email, List<int> hizmetIdleri, List<int> uzmanlikAlaniIdleri);

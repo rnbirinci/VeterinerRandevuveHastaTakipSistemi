@@ -1,7 +1,9 @@
 using System.Globalization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using VetKlinik.Data;
+using VetKlinik.Models;
 using VetKlinik.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -35,28 +37,35 @@ builder.Services.AddDbContext<VetKlinikContext>(secenekler =>
 builder.Services.AddScoped<IHizmetServisi, HizmetServisi>();
 builder.Services.AddScoped<IVeterinerServisi, VeterinerServisi>();
 builder.Services.AddScoped<IKlinikServisi, KlinikServisi>();
-builder.Services.AddScoped<IKullaniciServisi, KullaniciServisi>();
 builder.Services.AddScoped<IEvcilHayvanServisi, EvcilHayvanServisi>();
 builder.Services.AddScoped<IAsiKaydiServisi, AsiKaydiServisi>();
 builder.Services.AddScoped<IRandevuServisi, RandevuServisi>();
 
-// GEÇİCİ GİRİŞ: kimin giriş yaptığı session'da tutuluyor. Identity eklenince
-// sağ taraf Identity ile çalışan bir sınıfla değişecek.
-builder.Services.AddScoped<IAktifKullanici, SessionAktifKullanici>();
-
-// Controller olmayan sınıfların (SessionAktifKullanici gibi) o anki isteğe,
-// dolayısıyla session'a ulaşabilmesi için.
-builder.Services.AddHttpContextAccessor();
-
-// SESSION
-// Session verisi SUNUCUDA durur; tarayıcıda yalnızca hangi session'ın kime ait
-// olduğunu gösteren bir anahtar çerezi (.AspNetCore.Session) olur. Kullanıcı Id'sini
-// çereze yazsaydık, kullanıcı çerezi değiştirip kendini admin yapabilirdi.
-// AddDistributedMemoryCache: session verisinin duracağı yer, sunucunun belleği.
-builder.Services.AddDistributedMemoryCache();
-builder.Services.AddSession(secenekler =>
+// KİMLİK SİSTEMİ (ASP.NET Core Identity)
+// Kullanıcılar ve roller veritabanımızdaki Identity tablolarında duruyor (AddEntityFrameworkStores).
+builder.Services.AddIdentity<Kullanici, IdentityRole>(secenekler =>
 {
-    secenekler.IdleTimeout = TimeSpan.FromMinutes(20);   // 20 dakika istek gelmezse session silinir
+    // Varsayılan parola kuralları (büyük harf, rakam, simge, en az 6 karakter) yönetici
+    // hesabının kısa parolasını kabul etmez; bu yüzden gevşetildi. Gerçek bir sitede
+    // varsayılan kurallar kalmalıydı.
+    secenekler.Password.RequiredLength = 3;
+    secenekler.Password.RequireDigit = false;
+    secenekler.Password.RequireUppercase = false;
+    secenekler.Password.RequireNonAlphanumeric = false;
+
+    // Giriş e-postayla yapılıyor; aynı e-postayla ikinci hesap açılamaz.
+    secenekler.User.RequireUniqueEmail = true;
+    // Kullanıcı adı olarak e-postayı yazıyoruz. Boş metin: kullanıcı adında karakter kısıtlaması yok.
+    secenekler.User.AllowedUserNameCharacters = "";
+})
+    .AddEntityFrameworkStores<VetKlinikContext>()
+    .AddErrorDescriber<TurkceKimlikHatalari>();
+
+// Giriş bilgisi tarayıcıda şifreli bir çerezde durur; kullanıcı içeriğini değiştiremez.
+// Giriş yapmamış kullanıcı korumalı bir sayfaya giderse nereye yönlendirilecek?
+builder.Services.ConfigureApplicationCookie(secenekler =>
+{
+    secenekler.LoginPath = "/Hesap/Giris";
 });
 
 var app = builder.Build();
@@ -84,11 +93,9 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseRouting();
 
+// Sıra önemli: önce "bu kim?" (çerezi okur), sonra "buna izni var mı?" ([Authorize]).
+app.UseAuthentication();
 app.UseAuthorization();
-
-// Session'ı okuyan her şey (controller'lar, menü) bu satırdan SONRA çalışmalı.
-// Önce çalışan bir şey session'a dokunursa "Session has not been configured" hatası alınır.
-app.UseSession();
 
 app.MapStaticAssets();
 

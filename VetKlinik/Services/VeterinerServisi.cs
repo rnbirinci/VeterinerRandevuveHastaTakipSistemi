@@ -1,4 +1,6 @@
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using VetKlinik.Data;
 using VetKlinik.Models;
 
@@ -8,10 +10,12 @@ namespace VetKlinik.Services;
 public class VeterinerServisi : IVeterinerServisi
 {
     private readonly VetKlinikContext _db;
+    private readonly UserManager<Kullanici> _userManager;   // giriş hesapları için
 
-    public VeterinerServisi(VetKlinikContext db)
+    public VeterinerServisi(VetKlinikContext db, UserManager<Kullanici> userManager)
     {
         _db = db;
+        _userManager = userManager;
     }
 
     // Veterinerleri giriş hesapları, hizmetleri ve uzmanlıklarıyla BİRLİKTE getiren sorgu.
@@ -63,31 +67,34 @@ public class VeterinerServisi : IVeterinerServisi
         return alanlar.OrderBy(u => u.Ad, StringComparer.CurrentCulture).ToList();
     }
 
-    public async Task<Veteriner> Ekle(string adSoyad, string email, List<int> hizmetIdleri, List<int> uzmanlikAlaniIdleri)
+    public async Task<Veteriner> Ekle(string adSoyad, string email, string parola, List<int> hizmetIdleri, List<int> uzmanlikAlaniIdleri)
     {
-        // Giriş hesabı. Id'yi GUID yapıyoruz; ileride Identity de kimlikleri böyle üretecek.
+        // Üç ayrı kayıt yapılacak: hesap, hesabın rolü, veteriner. UserManager kendi
+        // kaydını hemen yaptığı için hepsini bir transaction'a alıyoruz: ortada bir hata
+        // olursa CommitAsync'e gelinmez ve öncekiler de geri alınır.
+        await using IDbContextTransaction islem = await _db.Database.BeginTransactionAsync();
+
         Kullanici kullanici = new Kullanici
         {
-            Id = Guid.NewGuid().ToString(),
             AdSoyad = adSoyad,
-            Email = email,
-            Rol = Roller.Veteriner
+            UserName = email,
+            Email = email
         };
+        BasariliOlmali(await _userManager.CreateAsync(kullanici, parola));
+        BasariliOlmali(await _userManager.AddToRoleAsync(kullanici, Roller.Veteriner));
 
         // Seçilen Id'lerin karşılığı olan hizmetler ve uzmanlıklar. Contains, SQL'de IN (...) olur.
         Veteriner veteriner = new Veteriner
         {
-            Kullanici = kullanici,
+            KullaniciId = kullanici.Id,
             Hizmetler = await _db.Hizmetler.Where(h => hizmetIdleri.Contains(h.Id)).ToListAsync(),
             UzmanlikAlanlari = await _db.UzmanlikAlanlari.Where(u => uzmanlikAlaniIdleri.Contains(u.Id)).ToListAsync()
         };
 
-        // Yalnızca veterineri ekliyoruz; navigation'daki yeni Kullanici da onunla birlikte
-        // eklenir, ara tablolara da satırlar yazılır. EF Core önce Kullanici'yı ekler,
-        // sonra onun Id'siyle Veteriner'i. SaveChangesAsync bunları tek bir transaction'da
-        // yapar: biri başarısız olursa hiçbiri kaydedilmez.
+        // Veterinerle birlikte ara tablolara da (hizmetler, uzmanlıklar) satırlar yazılır.
         _db.Veterinerler.Add(veteriner);
         await _db.SaveChangesAsync();
+        await islem.CommitAsync();
         return veteriner;
     }
 
@@ -99,12 +106,6 @@ public class VeterinerServisi : IVeterinerServisi
             return false;
         }
 
-        if (veteriner.Kullanici != null)
-        {
-            veteriner.Kullanici.AdSoyad = adSoyad;
-            veteriner.Kullanici.Email = email;
-        }
-
         // Listeyi boşaltıp yeni seçimleri ekliyoruz. Context eski ve yeni hali
         // karşılaştırıp ara tablodan çıkanları siler, eklenenleri yazar.
         veteriner.Hizmetler.Clear();
@@ -113,26 +114,31 @@ public class VeterinerServisi : IVeterinerServisi
         veteriner.UzmanlikAlanlari.Clear();
         veteriner.UzmanlikAlanlari.AddRange(await _db.UzmanlikAlanlari.Where(u => uzmanlikAlaniIdleri.Contains(u.Id)).ToListAsync());
 
-        await _db.SaveChangesAsync();
+        // Hesabı doğrudan değil UserManager ile güncelliyoruz: e-postanın aramada kullanılan
+        // büyük harfli kopyasını da (NormalizedEmail) o yeniliyor. Yalnızca Email'i
+        // değiştirseydik hekim yeni e-postasıyla giriş yapamazdı.
+        // Aynı context'i kullandığı için yukarıdaki liste değişikliklerini de birlikte kaydeder.
+        Kullanici kullanici = veteriner.Kullanici!;
+        kullanici.AdSoyad = adSoyad;
+        kullanici.Email = email;
+        kullanici.UserName = email;
+        BasariliOlmali(await _userManager.UpdateAsync(kullanici));
         return true;
     }
 
     public async Task<bool> EmailKullanimdaMi(string email, int haricVeterinerId)
     {
-        // Düzenlenen veterinerin kendi hesabının Id'si; eklemede böyle bir veteriner yok, null gelir.
-        string? haricKullaniciId = await _db.Veterinerler
-            .Where(v => v.Id == haricVeterinerId)
-            .Select(v => v.KullaniciId)
-            .FirstOrDefaultAsync();
+        // FindByEmailAsync büyük/küçük harfe bakmaz: Ali@ornek.com ile ali@ornek.com aynı adres.
+        Kullanici? kullanici = await _userManager.FindByEmailAsync(email.Trim());
+        if (kullanici == null)
+        {
+            return false;
+        }
 
-        List<string> emailler = await _db.Kullanicilar
-            .Where(k => k.Id != haricKullaniciId)
-            .Select(k => k.Email)
-            .ToListAsync();
-
-        // E-postada büyük/küçük harf farkı önemsizdir: Ali@ornek.com ile ali@ornek.com aynı adres.
-        // Karşılaştırma C#'ta; StringComparison'lı Equals SQL'e çevrilemez.
-        return emailler.Any(e => string.Equals(e, email.Trim(), StringComparison.OrdinalIgnoreCase));
+        // Bulunan hesap düzenlenen veterinerin kendisiyse sorun yok.
+        bool kendisi = await _db.Veterinerler
+            .AnyAsync(v => v.Id == haricVeterinerId && v.KullaniciId == kullanici.Id);
+        return !kendisi;
     }
 
     public async Task<bool> RandevusuVarMi(int id)
@@ -155,10 +161,20 @@ public class VeterinerServisi : IVeterinerServisi
         _db.Veterinerler.Remove(veteriner);
         if (veteriner.Kullanici != null)
         {
-            _db.Kullanicilar.Remove(veteriner.Kullanici);
+            _db.Users.Remove(veteriner.Kullanici);
         }
         await _db.SaveChangesAsync();
         return true;
+    }
+
+    // E-posta ve parola kuralları formda zaten kontrol edildi; burada hata beklemiyoruz.
+    // Yine de olursa yarım kayıt bırakmadan durmak için hata fırlatıyoruz.
+    private static void BasariliOlmali(IdentityResult sonuc)
+    {
+        if (!sonuc.Succeeded)
+        {
+            throw new InvalidOperationException(string.Join(" ", sonuc.Errors.Select(e => e.Description)));
+        }
     }
 
     // ---------------- MÜSAİTLİK SAATLERİ ----------------

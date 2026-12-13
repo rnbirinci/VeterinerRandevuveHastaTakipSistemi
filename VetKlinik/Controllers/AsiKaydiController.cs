@@ -1,5 +1,6 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Filters;
 using VetKlinik.Models;
 using VetKlinik.Services;
 using VetKlinik.ViewModels;
@@ -10,37 +11,23 @@ namespace VetKlinik.Controllers;
 //
 // Ayrı bir liste sayfası yok: kayıtlar hayvanın detay sayfasında listeleniyor
 // (/EvcilHayvan/Detay/1). Her işlemden sonra oraya geri dönüyoruz.
+[Authorize(Roles = Roller.Uye)]
 public class AsiKaydiController : Controller
 {
     private readonly IAsiKaydiServisi _asiServisi;
     private readonly IEvcilHayvanServisi _hayvanServisi;
-    private readonly IAktifKullanici _aktifKullanici;
 
-    // Giriş yapan üyenin Id'si; OnActionExecutionAsync doldurur.
-    private string _sahipId = "";
+    // Giriş yapan üyenin Id'si. Giriş çerezinden okunur; sahibi hiçbir zaman formdan ya da
+    // adresten almıyoruz. "!": [Authorize] sayesinde buraya giriş yapmadan gelinemez.
+    private string SahipId
+    {
+        get { return User.FindFirstValue(ClaimTypes.NameIdentifier)!; }
+    }
 
-    public AsiKaydiController(IAsiKaydiServisi asiServisi, IEvcilHayvanServisi hayvanServisi,
-        IAktifKullanici aktifKullanici)
+    public AsiKaydiController(IAsiKaydiServisi asiServisi, IEvcilHayvanServisi hayvanServisi)
     {
         _asiServisi = asiServisi;
         _hayvanServisi = hayvanServisi;
-        _aktifKullanici = aktifKullanici;
-    }
-
-    // GEÇİCİ YETKİ KONTROLÜ: evcil hayvan sayfalarındakinin aynısı.
-    // Identity eklenince bunun yerine sınıfın üstüne [Authorize(Roles = Roller.Uye)] gelecek.
-    public override async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
-    {
-        Kullanici? kullanici = await _aktifKullanici.Getir();
-        if (kullanici == null || kullanici.Rol != Roller.Uye)
-        {
-            TempData["Hata"] = "Bu sayfa için üye olarak giriş yapın.";
-            context.Result = RedirectToAction("Index", "Kimlik");
-            return;
-        }
-
-        _sahipId = kullanici.Id;
-        await next();
     }
 
     // ---------------- EKLE ----------------
@@ -51,7 +38,7 @@ public class AsiKaydiController : Controller
     [HttpGet]
     public async Task<IActionResult> Ekle(int hayvanId)
     {
-        EvcilHayvan? hayvan = await _hayvanServisi.Getir(hayvanId, _sahipId);
+        EvcilHayvan? hayvan = await _hayvanServisi.Getir(hayvanId, SahipId);
         if (hayvan == null)
         {
             return NotFound();
@@ -71,7 +58,7 @@ public class AsiKaydiController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Ekle(int hayvanId, AsiKaydiFormVM girdi)
     {
-        EvcilHayvan? hayvan = await _hayvanServisi.Getir(hayvanId, _sahipId);
+        EvcilHayvan? hayvan = await _hayvanServisi.Getir(hayvanId, SahipId);
         if (hayvan == null)
         {
             return NotFound();
@@ -89,7 +76,7 @@ public class AsiKaydiController : Controller
         }
 
         AsiKaydi kayit = KayitOlustur(girdi, 0, hayvan.Id);
-        AsiKaydi? eklenen = await _asiServisi.Ekle(kayit, _sahipId);
+        AsiKaydi? eklenen = await _asiServisi.Ekle(kayit, SahipId);
         if (eklenen == null)
         {
             return NotFound();
@@ -105,7 +92,7 @@ public class AsiKaydiController : Controller
     [HttpGet]
     public async Task<IActionResult> Duzenle(int id)
     {
-        AsiKaydi? kayit = await _asiServisi.Getir(id, _sahipId);
+        AsiKaydi? kayit = await _asiServisi.Getir(id, SahipId);
         if (kayit == null)
         {
             return NotFound();
@@ -129,7 +116,7 @@ public class AsiKaydiController : Controller
     public async Task<IActionResult> Duzenle(int id, AsiKaydiFormVM girdi)
     {
         // Kaydın hangi hayvana ait olduğunu formdan değil veritabanından öğreniyoruz.
-        AsiKaydi? mevcut = await _asiServisi.Getir(id, _sahipId);
+        AsiKaydi? mevcut = await _asiServisi.Getir(id, SahipId);
         if (mevcut == null || mevcut.EvcilHayvan == null)
         {
             return NotFound();
@@ -146,7 +133,7 @@ public class AsiKaydiController : Controller
         }
 
         AsiKaydi kayit = KayitOlustur(girdi, id, mevcut.EvcilHayvanId);
-        bool guncellendi = await _asiServisi.Guncelle(kayit, _sahipId);
+        bool guncellendi = await _asiServisi.Guncelle(kayit, SahipId);
         if (!guncellendi)
         {
             return NotFound();
@@ -162,7 +149,7 @@ public class AsiKaydiController : Controller
     [HttpGet]
     public async Task<IActionResult> Sil(int id)
     {
-        AsiKaydi? kayit = await _asiServisi.Getir(id, _sahipId);
+        AsiKaydi? kayit = await _asiServisi.Getir(id, SahipId);
         if (kayit == null)
         {
             return NotFound();
@@ -176,13 +163,13 @@ public class AsiKaydiController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SilOnay(int id)
     {
-        AsiKaydi? kayit = await _asiServisi.Getir(id, _sahipId);
+        AsiKaydi? kayit = await _asiServisi.Getir(id, SahipId);
         if (kayit == null)
         {
             return NotFound();
         }
 
-        await _asiServisi.Sil(id, _sahipId);
+        await _asiServisi.Sil(id, SahipId);
         TempData["Mesaj"] = $"\"{kayit.AsiAdi}\" kaydı silindi.";
         return RedirectToAction("Detay", "EvcilHayvan", new { id = kayit.EvcilHayvanId });
     }

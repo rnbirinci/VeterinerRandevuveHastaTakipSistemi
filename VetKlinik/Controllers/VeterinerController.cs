@@ -1,6 +1,6 @@
 using System.Globalization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Filters;
 using VetKlinik.Models;
 using VetKlinik.Services;
 using VetKlinik.ViewModels;
@@ -9,36 +9,21 @@ namespace VetKlinik.Controllers;
 
 // Veterinerlerin listelenmesi, eklenmesi, düzenlenmesi, silinmesi ve haftalık çalışma saatleri.
 // Yalnızca admin girebilir.
+[Authorize(Roles = Roller.Admin)]
 public class VeterinerController : Controller
 {
     private readonly IVeterinerServisi _veterinerServisi;
     private readonly IHizmetServisi _hizmetServisi;
     private readonly IKlinikServisi _klinikServisi;
-    private readonly IAktifKullanici _aktifKullanici;
 
     // Formdaki hizmet seçeneklerini çizmek için hizmet servisine, müsaitlik saatlerini
-    // kliniğin saatleriyle karşılaştırmak için klinik servisine, yetki kontrolü için de
-    // aktif kullanıcıya ihtiyacımız var.
+    // kliniğin saatleriyle karşılaştırmak için klinik servisine ihtiyacımız var.
     public VeterinerController(IVeterinerServisi veterinerServisi, IHizmetServisi hizmetServisi,
-        IKlinikServisi klinikServisi, IAktifKullanici aktifKullanici)
+        IKlinikServisi klinikServisi)
     {
         _veterinerServisi = veterinerServisi;
         _hizmetServisi = hizmetServisi;
         _klinikServisi = klinikServisi;
-        _aktifKullanici = aktifKullanici;
-    }
-
-    // GEÇİCİ YETKİ KONTROLÜ: her action'dan önce çalışır (açıklaması HizmetController'da).
-    // Identity eklenince bu metot silinip sınıfın üstüne [Authorize(Roles = Roller.Admin)] yazılacak.
-    public override async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
-    {
-        if (!await _aktifKullanici.RolundeMi(Roller.Admin))
-        {
-            TempData["Hata"] = "Bu sayfa için yönetici olarak giriş yapın.";
-            context.Result = RedirectToAction("Index", "Kimlik");
-            return;
-        }
-        await next();
     }
 
     // GET /Veteriner
@@ -62,7 +47,7 @@ public class VeterinerController : Controller
     [HttpGet]
     public async Task<IActionResult> Ekle()
     {
-        VeterinerFormVM vm = new VeterinerFormVM();
+        VeterinerEkleVM vm = new VeterinerEkleVM();
         await SecenekleriDoldur(vm);
         return View(vm);
     }
@@ -70,7 +55,7 @@ public class VeterinerController : Controller
     // POST /Veteriner/Ekle
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Ekle(VeterinerFormVM girdi)
+    public async Task<IActionResult> Ekle(VeterinerEkleVM girdi)
     {
         // Attribute'lerin yazamayacağı kurallar (kayıtlara bakmak gerekiyor).
         // Eklemede hariç tutulacak veteriner yok, o yüzden 0.
@@ -85,7 +70,7 @@ public class VeterinerController : Controller
 
         // Servis önce giriş hesabını, sonra veteriner kaydını oluşturur.
         Veteriner yeni = await _veterinerServisi.Ekle(girdi.AdSoyad.Trim(), girdi.Email.Trim(),
-            girdi.HizmetIdleri, girdi.UzmanlikAlaniIdleri);
+            girdi.Parola, girdi.HizmetIdleri, girdi.UzmanlikAlaniIdleri);
 
         // Çalışma saati olmayan hekimden randevu alınamaz. Saatler ayrı bir sayfada
         // girildiği için admin doğrudan oraya gönderilir.
@@ -268,7 +253,7 @@ public class VeterinerController : Controller
     // action ardından ModelState.IsValid'e bakıp formu hatalarla geri gösterir.
     private async Task KurallariKontrolEt(VeterinerFormVM girdi, int haricVeterinerId)
     {
-        // E-posta ileride giriş için kullanılacak; iki hesabın aynı e-postası olamaz.
+        // E-posta giriş için kullanılıyor; iki hesabın aynı e-postası olamaz.
         // Email boş gelirse null olabilir; o durumu [Required] zaten yakalıyor.
         if (girdi.Email != null && await _veterinerServisi.EmailKullanimdaMi(girdi.Email, haricVeterinerId))
         {

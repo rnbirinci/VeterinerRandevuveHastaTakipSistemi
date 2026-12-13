@@ -1,5 +1,5 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Filters;
 using VetKlinik.Models;
 using VetKlinik.Services;
 using VetKlinik.ViewModels;
@@ -7,36 +7,17 @@ using VetKlinik.ViewModels;
 namespace VetKlinik.Controllers;
 
 // Hizmetlerin listelenmesi, eklenmesi, düzenlenmesi ve silinmesi. Yalnızca admin girebilir.
+//
+// [Authorize]: her action'dan önce kullanıcının rolüne bakılır. Giriş yapılmamışsa giriş
+// sayfasına yönlendirilir, rol uymuyorsa 404 döner; action hiç çalışmaz.
+[Authorize(Roles = Roller.Admin)]
 public class HizmetController : Controller
 {
     private readonly IHizmetServisi _hizmetServisi;
-    private readonly IAktifKullanici _aktifKullanici;
 
-    public HizmetController(IHizmetServisi hizmetServisi, IAktifKullanici aktifKullanici)
+    public HizmetController(IHizmetServisi hizmetServisi)
     {
         _hizmetServisi = hizmetServisi;
-        _aktifKullanici = aktifKullanici;
-    }
-
-    // GEÇİCİ YETKİ KONTROLÜ
-    // OnActionExecutionAsync, Controller sınıfından gelen bir metot: bu controller'daki
-    // HER action'dan önce kendiliğinden çalışır. Kontrolü her action'a ayrı ayrı
-    // yazmak yerine bir kez burada yazıyoruz.
-    //
-    // Rol veritabanından okunduğu için async sürümünü kullanıyoruz (OnActionExecuting
-    // içinde await yazılamaz). İki yol var:
-    //   context.Result'a bir sonuç verip next'i çağırmazsak action hiç çalışmaz, o sonuç döner;
-    //   await next() dersek action çalışır.
-    // Identity eklenince bu metot silinip sınıfın üstüne [Authorize(Roles = Roller.Admin)] yazılacak.
-    public override async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
-    {
-        if (!await _aktifKullanici.RolundeMi(Roller.Admin))
-        {
-            TempData["Hata"] = "Bu sayfa için yönetici olarak giriş yapın.";
-            context.Result = RedirectToAction("Index", "Kimlik");
-            return;
-        }
-        await next();
     }
 
     // GET /Hizmet
