@@ -1,0 +1,38 @@
+@model CalismaSaatiFormVM
+@{
+    ViewData["Title"] = "Çalışma saatini düzenle";
+}
+
+<h1 class="h3 mb-3">@Model.GunAdi çalışma saatleri</h1>
+
+<div class="col-md-6">
+    <form asp-action="CalismaSaatiDuzenle" asp-route-id="@Model.Id" method="post">
+        @* Hekim saatleriyle ilgili hata burada görünür. *@
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+        <div class="form-check mb-3">
+            <input asp-for="KapaliMi" class="form-check-input" />
+            <label asp-for="KapaliMi" class="form-check-label"></label>
+        </div>
+
+        <div class="row">
+            <div class="col-sm-6 mb-3">
+                <label asp-for="Acilis" class="form-label"></label>
+                <input asp-for="Acilis" type="time" class="form-control" />
+                <span asp-validation-for="Acilis" class="text-danger"></span>
+            </div>
+            <div class="col-sm-6 mb-3">
+                <label asp-for="Kapanis" class="form-label"></label>
+                <input asp-for="Kapanis" type="time" class="form-control" />
+                <span asp-validation-for="Kapanis" class="text-danger"></span>
+            </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Kaydet</button>
+        <a asp-action="Index" class="btn btn-link">Vazgeç</a>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

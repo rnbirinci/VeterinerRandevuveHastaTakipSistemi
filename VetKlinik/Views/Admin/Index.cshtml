@@ -1,0 +1,89 @@
+@using System.Globalization
+@model AdminPanelVM
+@{
+    ViewData["Title"] = "Admin paneli";
+    DateTimeFormatInfo tarihBicimi = CultureInfo.CurrentCulture.DateTimeFormat;
+}
+
+<h1 class="h3 mb-3">Admin paneli</h1>
+
+<div class="row row-cols-2 row-cols-lg-5 g-3 mb-4">
+    <div class="col">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="text-muted">Onay bekleyen randevu</div>
+                <div class="fs-2 fw-bold">@Model.BekleyenRandevuSayisi</div>
+                <a asp-controller="RandevuYonetim" asp-action="Index">Randevular</a>
+            </div>
+        </div>
+    </div>
+    <div class="col">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="text-muted">Bugünkü randevu</div>
+                <div class="fs-2 fw-bold">@Model.BugunkuRandevuSayisi</div>
+                <a asp-controller="RandevuYonetim" asp-action="Index">Randevular</a>
+            </div>
+        </div>
+    </div>
+    <div class="col">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="text-muted">Veteriner</div>
+                <div class="fs-2 fw-bold">@Model.VeterinerSayisi</div>
+                <a asp-controller="Veteriner" asp-action="Index">Veterinerler</a>
+            </div>
+        </div>
+    </div>
+    <div class="col">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="text-muted">Hizmet</div>
+                <div class="fs-2 fw-bold">@Model.HizmetSayisi</div>
+                <a asp-controller="Hizmet" asp-action="Index">Hizmetler</a>
+            </div>
+        </div>
+    </div>
+    <div class="col">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="text-muted">Kayıtlı üye</div>
+                <div class="fs-2 fw-bold">@Model.UyeSayisi</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<h2 class="h5">Klinik çalışma saatleri</h2>
+<div class="col-lg-6">
+    <table class="table align-middle">
+        <thead>
+            <tr>
+                <th>Gün</th>
+                <th>Saatler</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (KlinikCalismaSaati s in Model.CalismaSaatleri)
+            {
+                <tr>
+                    <td>@tarihBicimi.GetDayName(s.Gun)</td>
+                    <td>
+                        @if (s.KapaliMi)
+                        {
+                            <span class="text-danger">Kapalı</span>
+                        }
+                        else
+                        {
+                            @:@s.Acilis.ToString("HH:mm") - @s.Kapanis.ToString("HH:mm")
+                        }
+                    </td>
+                    <td class="text-end">
+                        <a class="btn btn-sm btn-outline-primary" asp-action="CalismaSaatiDuzenle" asp-route-id="@s.Id">Düzenle</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
