@@ -1,3 +1,4 @@
+using VetKlinik.Dtos;
 using VetKlinik.Models;
 
 namespace VetKlinik.Services;
@@ -21,6 +22,10 @@ public interface IRandevuServisi
     // Formdaki hekim listesi için: veterinerler adları ve haftalık çalışma saatleriyle
     // birlikte. Çalışma saati tanımlanmamış hekimler listeye girmez.
     Task<List<Veteriner>> VeterinerSecenekleri();
+
+    // O gün bu hizmet için randevu alınabilecek hekimler ve boş saatleri.
+    // Hiç boş saati olmayan hekim listeye girmez.
+    Task<List<UygunHekimDto>> UygunSaatler(int hizmetId, DateOnly tarih);
 
     // Kurallara uyuyorsa randevuyu "Bekliyor" durumunda oluşturur.
     // Uymuyorsa hiçbir şey kaydetmez, nedenini RandevuSonucu.Hata'da döndürür.
@@ -57,4 +62,8 @@ public interface IRandevuServisi
 
     // Tamamlanmış randevunun muayene notunu ekler; not zaten varsa günceller.
     Task<string?> MuayeneNotuKaydet(int id, int veterinerId, string teshis, string? tedavi);
+
+    // Her hizmetin randevu sayısı ve cirosu. Tarihler boşsa o yönde sınır yok;
+    // bitis günü de rapora dahil.
+    Task<List<HizmetRaporuDto>> HizmetRaporu(DateOnly? baslangic, DateOnly? bitis);
 }

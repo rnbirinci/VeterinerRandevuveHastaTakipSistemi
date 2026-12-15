@@ -1,0 +1,44 @@
+@{
+    ViewData["Title"] = "Hizmet raporu";
+}
+
+<h1 class="h3 mb-3">Hizmet raporu</h1>
+
+@* Bu sayfa boş açılır. Tabloyu wwwroot/js/hizmet-raporu.js dolduruyor: veriyi
+   /api/raporlar/hizmetler adresinden JSON olarak alıyor, sayfa yenilenmiyor. *@
+<form id="raporFormu" class="row g-2 align-items-end mb-3">
+    <div class="col-sm-auto">
+        <label for="baslangic" class="form-label">Başlangıç</label>
+        <input type="date" id="baslangic" name="baslangic" class="form-control" />
+    </div>
+    <div class="col-sm-auto">
+        <label for="bitis" class="form-label">Bitiş</label>
+        <input type="date" id="bitis" name="bitis" class="form-control" />
+    </div>
+    <div class="col-sm-auto">
+        <button type="submit" class="btn btn-primary">Göster</button>
+    </div>
+</form>
+<p class="text-muted">Tarihleri boş bırakırsanız bütün randevular sayılır. Ciroya yalnızca tamamlanan randevular girer.</p>
+
+<div id="raporHatasi" class="text-danger mb-3"></div>
+
+<div class="table-responsive col-lg-8">
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Hizmet</th>
+                <th class="text-end">Randevu</th>
+                <th class="text-end">Tamamlanan</th>
+                <th class="text-end">Ciro</th>
+            </tr>
+        </thead>
+        <tbody id="raporSatirlari"></tbody>
+    </table>
+</div>
+
+<a asp-action="Index">Admin paneline dön</a>
+
+@section Scripts {
+    <script src="~/js/hizmet-raporu.js" asp-append-version="true"></script>
+}

@@ -68,7 +68,7 @@ else
             @foreach (AsiKaydi a in asilar)
             {
                 // Durum veritabanında yok; bugünün tarihine göre burada hesaplanıyor.
-                // Kural Services/AsiTakvimi.cs'te; ileride API ve MCP de aynı kuralı kullanacak.
+                // Kural Services/AsiTakvimi.cs'te; API de aynı kuralı kullanıyor.
                 AsiDurumu durum = AsiTakvimi.DurumBul(a, asilar, bugun);
 
                 // Her duruma bir Bootstrap rengi.

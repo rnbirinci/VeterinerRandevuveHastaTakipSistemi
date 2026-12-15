@@ -52,6 +52,13 @@ public class AdminController : Controller
         return View(vm);
     }
 
+    // GET /Admin/HizmetRaporu
+    // Modeli yok: sayfa verisini JavaScript ile REST API'den alıyor (RaporlarController).
+    public IActionResult HizmetRaporu()
+    {
+        return View();
+    }
+
     // ---------------- KLİNİK ÇALIŞMA SAATLERİ ----------------
 
     // GET /Admin/CalismaSaatiDuzenle/2

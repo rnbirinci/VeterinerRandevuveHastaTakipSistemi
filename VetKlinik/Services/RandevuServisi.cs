@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using VetKlinik.Data;
+using VetKlinik.Dtos;
 using VetKlinik.Models;
 
 namespace VetKlinik.Services;
@@ -250,6 +251,97 @@ public class RandevuServisi : IRandevuServisi
         return sorgu;
     }
 
+    // ---------------- BOŞ SAATLER VE RAPOR ----------------
+
+    public async Task<List<UygunHekimDto>> UygunSaatler(int hizmetId, DateOnly tarih)
+    {
+        List<UygunHekimDto> sonuc = new List<UygunHekimDto>();
+
+        Hizmet? hizmet = await _db.Hizmetler.FindAsync(hizmetId);
+        if (hizmet == null)
+        {
+            return sonuc;
+        }
+
+        // Bu hizmeti veren VE o gün çalışan hekimler.
+        // Include içindeki Where: hekimin yalnızca o günkü aralıkları gelsin.
+        DayOfWeek gun = tarih.DayOfWeek;
+        List<Veteriner> hekimler = await _db.Veterinerler
+            .Where(v => v.Hizmetler.Any(h => h.Id == hizmetId))
+            .Where(v => v.MusaitlikSaatleri.Any(s => s.Gun == gun))
+            .Include(v => v.Kullanici)
+            .Include(v => v.MusaitlikSaatleri.Where(s => s.Gun == gun))
+            .ToListAsync();
+
+        List<Randevu> oGunku = await SaatiDolduranlar(tarih.ToDateTime(TimeOnly.MinValue)).ToListAsync();
+
+        foreach (Veteriner hekim in hekimler)
+        {
+            List<string> bosSaatler = new List<string>();
+            foreach (MusaitlikSaati aralik in hekim.MusaitlikSaatleri.OrderBy(s => s.Baslangic))
+            {
+                // Aralığın başından itibaren yarım saatte bir deniyoruz. Hizmet aralığın
+                // sonuna sığdığı sürece devam: 17:00'de biten bir aralıkta 90 dakikalık
+                // hizmet en geç 15:30'da başlayabilir.
+                DateTime baslangic = tarih.ToDateTime(aralik.Baslangic);
+                DateTime aralikSonu = tarih.ToDateTime(aralik.Bitis);
+                while (baslangic.AddMinutes(hizmet.SureDakika) <= aralikSonu)
+                {
+                    DateTime bitis = baslangic.AddMinutes(hizmet.SureDakika);
+                    bool dolu = oGunku.Any(r => r.VeterinerId == hekim.Id && Cakisiyor(r, baslangic, bitis));
+                    if (!dolu && baslangic > DateTime.Now)
+                    {
+                        bosSaatler.Add(baslangic.ToString("HH:mm"));
+                    }
+                    baslangic = baslangic.AddMinutes(30);
+                }
+            }
+
+            if (bosSaatler.Count > 0)
+            {
+                sonuc.Add(new UygunHekimDto
+                {
+                    VeterinerId = hekim.Id,
+                    AdSoyad = hekim.Kullanici?.AdSoyad ?? "",
+                    BosSaatler = bosSaatler
+                });
+            }
+        }
+        return sonuc.OrderBy(u => u.AdSoyad, StringComparer.CurrentCulture).ToList();
+    }
+
+    public async Task<List<HizmetRaporuDto>> HizmetRaporu(DateOnly? baslangic, DateOnly? bitis)
+    {
+        // Sorguyu parça parça kuruyoruz; tarih verilmemişse o koşul hiç eklenmez.
+        // Veritabanına ancak en sondaki ToListAsync'te gidilir.
+        IQueryable<Randevu> sorgu = _db.Randevular
+            .Where(r => r.Durum != RandevuDurumu.Reddedildi && r.Durum != RandevuDurumu.IptalEdildi);
+        if (baslangic != null)
+        {
+            DateTime ilkGun = baslangic.Value.ToDateTime(TimeOnly.MinValue);
+            sorgu = sorgu.Where(r => r.Baslangic.Date >= ilkGun);
+        }
+        if (bitis != null)
+        {
+            DateTime sonGun = bitis.Value.ToDateTime(TimeOnly.MinValue);
+            sorgu = sorgu.Where(r => r.Baslangic.Date <= sonGun);
+        }
+
+        // GroupBy: randevuları hizmete göre gruplar; her grup raporda bir satır olur.
+        // Count ve Sum veritabanında hesaplanır (SQL'de GROUP BY, COUNT, SUM).
+        return await sorgu
+            .GroupBy(r => r.Hizmet!.Ad)
+            .Select(g => new HizmetRaporuDto
+            {
+                Hizmet = g.Key,
+                RandevuSayisi = g.Count(),
+                TamamlananSayisi = g.Count(r => r.Durum == RandevuDurumu.Tamamlandi),
+                Ciro = g.Sum(r => r.Durum == RandevuDurumu.Tamamlandi ? r.Ucret : 0)
+            })
+            .OrderByDescending(s => s.RandevuSayisi)
+            .ToListAsync();
+    }
+
     // ---------------- KURALLAR ----------------
 
     // Randevu alınabilir mi? Alınabiliyorsa null, alınamıyorsa nedeni.
@@ -335,19 +427,13 @@ public class RandevuServisi : IRandevuServisi
         //    Bitis bir hesaplanan özellik; tabloda sütunu yok, bu yüzden SQL'de
         //    kullanılamaz. Önce o günün randevularını veritabanından alıp çakışmaya
         //    C#'ta bakıyoruz. Bir günün randevuları az olduğu için bu bir yük değil.
-        DateTime gunBasi = baslangic.Date;
-        DateTime gunSonu = gunBasi.AddDays(1);
-        List<Randevu> oGunku = await _db.Randevular
+        List<Randevu> oGunku = await SaatiDolduranlar(baslangic)
             .Where(r => r.Id != haricRandevuId
-                && (r.VeterinerId == veterinerId || r.EvcilHayvanId == evcilHayvanId)
-                && (r.Durum == RandevuDurumu.Bekliyor || r.Durum == RandevuDurumu.Onaylandi)
-                && r.Baslangic >= gunBasi && r.Baslangic < gunSonu)
+                && (r.VeterinerId == veterinerId || r.EvcilHayvanId == evcilHayvanId))
             .ToListAsync();
 
-        // İki aralık, biri diğeri bitmeden başlıyorsa çakışır (müsaitlikteki kuralın aynısı).
-        // Uç uca randevular (10:00-10:30 ve 10:30-11:00) çakışmaz.
         Randevu? hekimCakisan = oGunku.FirstOrDefault(r =>
-            r.VeterinerId == veterinerId && baslangic < r.Bitis && r.Baslangic < bitis);
+            r.VeterinerId == veterinerId && Cakisiyor(r, baslangic, bitis));
         if (hekimCakisan != null)
         {
             // Mesajda yalnızca saat var; o randevunun kime ait olduğunu söylemiyoruz.
@@ -357,7 +443,7 @@ public class RandevuServisi : IRandevuServisi
         }
 
         Randevu? hayvanCakisan = oGunku.FirstOrDefault(r =>
-            r.EvcilHayvanId == evcilHayvanId && baslangic < r.Bitis && r.Baslangic < bitis);
+            r.EvcilHayvanId == evcilHayvanId && Cakisiyor(r, baslangic, bitis));
         if (hayvanCakisan != null)
         {
             return $"{hayvan.Ad} için {hayvanCakisan.Baslangic:HH:mm} - {hayvanCakisan.Bitis:HH:mm} arasında " +
@@ -365,6 +451,23 @@ public class RandevuServisi : IRandevuServisi
         }
 
         return null;
+    }
+
+    // O günün, saati dolduran (bekleyen ya da onaylanmış) randevuları. Randevu alırken de
+    // boş saatleri listelerken de kullanılıyor; "dolu"nun anlamı ikisinde aynı olmalı.
+    private IQueryable<Randevu> SaatiDolduranlar(DateTime gun)
+    {
+        DateTime gunBasi = gun.Date;
+        return _db.Randevular
+            .Where(r => r.Baslangic.Date == gunBasi
+                && (r.Durum == RandevuDurumu.Bekliyor || r.Durum == RandevuDurumu.Onaylandi));
+    }
+
+    // İki aralık, biri diğeri bitmeden başlıyorsa çakışır (müsaitlikteki kuralın aynısı).
+    // Uç uca randevular (10:00-10:30 ve 10:30-11:00) çakışmaz.
+    private static bool Cakisiyor(Randevu r, DateTime baslangic, DateTime bitis)
+    {
+        return baslangic < r.Bitis && r.Baslangic < bitis;
     }
 
     // Listeleme ve detayda ortak Include'lar.

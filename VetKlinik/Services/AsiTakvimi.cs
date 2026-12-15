@@ -1,11 +1,12 @@
+using VetKlinik.Dtos;
 using VetKlinik.Models;
 
 namespace VetKlinik.Services;
 
 // Aşı kayıtlarının durumunu (gecikti, yaklaşıyor...) hesaplayan kurallar.
 //
-// Bu kurallar birden çok yerde lazım olacak: hayvanın detay sayfası, ileride REST API
-// ve MCP'deki asi_takvimi aracı ("Pamuk'un bir sonraki aşısı ne zaman?"). Her yerde
+// Bu kurallar birden çok yerde lazım olacak: hayvanın detay sayfası, REST API
+// ve ileride MCP'deki asi_takvimi aracı ("Pamuk'un bir sonraki aşısı ne zaman?"). Her yerde
 // ayrı ayrı yazılırsa bir gün biri değişir, diğerleri değişmez ve sayfa ile asistan
 // farklı cevaplar verir. Bu yüzden kural tek bir yerde duruyor.
 //
@@ -48,5 +49,34 @@ public static class AsiTakvimi
             return AsiDurumu.Yaklasiyor;
         }
         return AsiDurumu.Planli;
+    }
+
+    // Hayvanın aşı geçmişini ve sıradaki dozlarını hazırlar.
+    // hayvan.AsiKayitlari dolu gelmeli (EvcilHayvanServisi.DetayGetir).
+    public static AsiTakvimiDto Olustur(EvcilHayvan hayvan, DateOnly bugun)
+    {
+        List<AsiDto> gecmis = hayvan.AsiKayitlari
+            .OrderByDescending(a => a.YapildigiTarih)
+            .Select(a => new AsiDto
+            {
+                AsiAdi = a.AsiAdi,
+                YapildigiTarih = a.YapildigiTarih,
+                SonrakiDozTarihi = a.SonrakiDozTarihi,
+                Durum = DurumBul(a, hayvan.AsiKayitlari, bugun).ToString()
+            })
+            .ToList();
+
+        // Tek dozluk aşının sonraki dozu yok, yenilenmiş kaydınki ise zaten yapılmış.
+        List<AsiDto> yaklasanlar = gecmis
+            .Where(a => a.Durum != nameof(AsiDurumu.TekDoz) && a.Durum != nameof(AsiDurumu.Yenilendi))
+            .OrderBy(a => a.SonrakiDozTarihi)
+            .ToList();
+
+        return new AsiTakvimiDto
+        {
+            HayvanAdi = hayvan.Ad,
+            Gecmis = gecmis,
+            Yaklasanlar = yaklasanlar
+        };
     }
 }
