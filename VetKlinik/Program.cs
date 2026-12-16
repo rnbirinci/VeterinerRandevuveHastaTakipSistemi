@@ -1,8 +1,14 @@
 using System.Globalization;
+using System.Text.Encodings.Web;
+using System.Text.Json;
+using System.Text.Unicode;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
+using ModelContextProtocol;
 using VetKlinik.Data;
+using VetKlinik.Mcp;
 using VetKlinik.Models;
 using VetKlinik.Services;
 
@@ -68,6 +74,22 @@ builder.Services.ConfigureApplicationCookie(secenekler =>
     secenekler.LoginPath = "/Hesap/Giris";
 });
 
+// YAPAY ZEKA ASİSTANI (MCP sunucusu)
+// Asistanın çağırabileceği araçlar Mcp/VetKlinikAraclari.cs dosyasında.
+// Encoder: Türkçe harfler cevapta "\u015F" gibi kodlarla değil, olduğu gibi yazılsın.
+JsonSerializerOptions mcpJson = new JsonSerializerOptions(McpJsonUtilities.DefaultOptions)
+{
+    Encoder = JavaScriptEncoder.Create(UnicodeRanges.All)
+};
+builder.Services.AddMcpServer()
+    .WithHttpTransport()
+    .WithTools<VetKlinikAraclari>(mcpJson);
+
+// Asistan çerez değil anahtar gönderiyor; bu yüzden ikinci bir giriş yöntemi tanımlıyoruz.
+// Sayfalar ve REST API yine çerezle çalışır.
+builder.Services.AddAuthentication()
+    .AddBearerToken(McpAnahtari.Sema);
+
 var app = builder.Build();
 
 // KÜLTÜRÜ SABİTLİYORUZ
@@ -88,9 +110,12 @@ if (!app.Environment.IsDevelopment())
     app.UseExceptionHandler("/Home/Error");
     // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
+
+    // Yalnızca yayında: geliştirirken asistan http adresine bağlanıyor, https'e
+    // yönlendirilirse gönderdiği anahtar yolda düşer.
+    app.UseHttpsRedirection();
 }
 
-app.UseHttpsRedirection();
 app.UseRouting();
 
 // Sıra önemli: önce "bu kim?" (çerezi okur), sonra "buna izni var mı?" ([Authorize]).
@@ -104,5 +129,11 @@ app.MapControllerRoute(
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
 
+// MCP adresi: /mcp. Anahtarı olmayan 401, üye olmayan 403 alır.
+app.MapMcp("/mcp").RequireAuthorization(new AuthorizeAttribute
+{
+    AuthenticationSchemes = McpAnahtari.Sema,
+    Roles = Roller.Uye
+});
 
 app.Run();

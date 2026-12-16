@@ -1,0 +1,30 @@
+@using VetKlinik.Mcp
+@{
+    ViewData["Title"] = "Yapay zeka asistanı";
+    string? anahtar = ViewData["Anahtar"] as string;
+}
+
+<h1 class="h3 mb-3">Yapay zeka asistanı</h1>
+
+<p>
+    MCP destekleyen bir asistanı (örneğin VS Code) hesabınıza bağlayabilirsiniz. Asistan uygun
+    saatleri bulabilir, hayvanlarınızın aşı takvimini söyleyebilir ve sizin adınıza randevu alabilir.
+</p>
+
+<p>Bağlantı adresi: <code>@($"{Context.Request.Scheme}://{Context.Request.Host}/mcp")</code></p>
+
+<form asp-action="AnahtarOlustur" method="post" class="mb-3">
+    <button type="submit" class="btn btn-primary">Anahtar oluştur</button>
+</form>
+
+@if (anahtar != null)
+{
+    <div class="col-lg-8">
+        <label for="anahtar" class="form-label">Anahtarınız</label>
+        <textarea id="anahtar" class="form-control font-monospace" rows="6" readonly>@anahtar</textarea>
+        <div class="form-text">
+            Anahtar @McpAnahtari.GecerlilikSaati saat geçerlidir. Kimseyle paylaşmayın; anahtarı olan
+            biri sizin adınıza randevu alabilir.
+        </div>
+    </div>
+}

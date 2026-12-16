@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using VetKlinik.Models;
 
 namespace VetKlinik.Dtos;
 
@@ -14,6 +15,23 @@ public class RandevuDto
     public int SureDakika { get; set; }
     public decimal Ucret { get; set; }
     public string Durum { get; set; } = "";
+
+    // Randevuyu DTO'ya çevirir. REST API ve MCP aynı metodu kullanıyor.
+    public static RandevuDto Olustur(Randevu r)
+    {
+        return new RandevuDto
+        {
+            Id = r.Id,
+            EvcilHayvan = r.EvcilHayvan?.Ad ?? "",
+            Hizmet = r.Hizmet?.Ad ?? "",
+            Veteriner = r.Veteriner?.Kullanici?.AdSoyad ?? "",
+            Baslangic = r.Baslangic,
+            Bitis = r.Bitis,
+            SureDakika = r.SureDakika,
+            Ucret = r.Ucret,
+            Durum = r.Durum.ToString()
+        };
+    }
 }
 
 // API'ye gönderilen yeni randevu isteği. Süre, ücret ve durum burada yok: onları

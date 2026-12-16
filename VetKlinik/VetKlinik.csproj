@@ -12,6 +12,7 @@
       Sqlite : EF Core'un SQLite ile konuşan parçası (çekirdek EF Core'u da getirir)
       Design : migration kodunun üretilebilmesi için
       Tools  : Package Manager Console komutları (Add-Migration, Update-Database)
+    ModelContextProtocol.AspNetCore: yapay zeka asistanları için MCP sunucusu (resmî C# paketi)
   -->
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.16" />
@@ -24,6 +25,7 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
+    <PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.4.1" />
   </ItemGroup>
 
 </Project>

@@ -18,7 +18,7 @@ ASP.NET Core MVC (.NET 10) ile geliştirilen, **tek bir veteriner kliniği** iç
 - **Hayvan sahipleri:** üye olur, birden fazla evcil hayvan ve aşı kaydı tutar
 - **Randevu:** hizmet süresine göre çakışma kontrolü, "Bekliyor → Onaylandı / Reddedildi" akışı, muayene notu
 - **REST API:** LINQ sorgularıyla raporlama, DTO ve doğru HTTP durum kodları
-- **MCP sunucusu:** bir yapay zekâ asistanının çağırabileceği araçlar (uygun saatler, aşı takvimi, randevu oluşturma)
+- **MCP sunucusu:** bir yapay zeka asistanının çağırabileceği araçlar (uygun saatler, aşı takvimi, randevu oluşturma)
 
 ## Teknolojiler
 

@@ -1,0 +1,19 @@
+{
+  "inputs": [
+    {
+      "type": "promptString",
+      "id": "vetklinik-anahtar",
+      "description": "VetKlinik anahtarı (sitede Yapay Zeka sayfasından alınır)",
+      "password": true
+    }
+  ],
+  "servers": {
+    "vetklinik": {
+      "type": "http",
+      "url": "http://localhost:5077/mcp",
+      "headers": {
+        "Authorization": "Bearer ${input:vetklinik-anahtar}"
+      }
+    }
+  }
+}

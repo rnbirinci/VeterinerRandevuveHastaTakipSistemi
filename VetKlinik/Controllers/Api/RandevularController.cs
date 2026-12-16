@@ -34,7 +34,7 @@ public class RandevularController : ControllerBase
         List<Randevu> randevular = await _randevuServisi.UyeninRandevulari(SahipId);
         List<RandevuDto> sonuc = randevular
             .Where(r => durum == null || r.Durum == durum)
-            .Select(r => DtoOlustur(r))
+            .Select(r => RandevuDto.Olustur(r))
             .ToList();
         return Ok(sonuc);
     }
@@ -48,7 +48,7 @@ public class RandevularController : ControllerBase
         {
             return NotFound();
         }
-        return Ok(DtoOlustur(randevu));
+        return Ok(RandevuDto.Olustur(randevu));
     }
 
     // POST /api/randevular
@@ -71,22 +71,6 @@ public class RandevularController : ControllerBase
 
         // 201 Created: yeni kayıt oluştu. CreatedAtAction, cevabın Location başlığına
         // yeni kaydın adresini yazar: /api/randevular/9
-        return CreatedAtAction(nameof(Getir), new { id = randevu.Id }, DtoOlustur(randevu));
-    }
-
-    private static RandevuDto DtoOlustur(Randevu r)
-    {
-        return new RandevuDto
-        {
-            Id = r.Id,
-            EvcilHayvan = r.EvcilHayvan?.Ad ?? "",
-            Hizmet = r.Hizmet?.Ad ?? "",
-            Veteriner = r.Veteriner?.Kullanici?.AdSoyad ?? "",
-            Baslangic = r.Baslangic,
-            Bitis = r.Bitis,
-            SureDakika = r.SureDakika,
-            Ucret = r.Ucret,
-            Durum = r.Durum.ToString()
-        };
+        return CreatedAtAction(nameof(Getir), new { id = randevu.Id }, RandevuDto.Olustur(randevu));
     }
 }
